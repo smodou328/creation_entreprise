@@ -1,0 +1,46 @@
+/* =====================================================================
+   AgriConnect — admin.css                                     (Lot 6)
+   Tableau de bord, partenaires, commandes, incidents, paramètres.
+   ===================================================================== */
+
+.graphiques { display: grid; gap: var(--espace-4); }
+.graphique {
+  padding: var(--espace-4);
+  border-radius: var(--rayon);
+  background: var(--color-agri-blanc);
+  border: 1px solid var(--color-agri-bordure);
+}
+.graphique h2 { font-size: 16px; }
+.graphique__zone { position: relative; height: 260px; }
+
+.alertes { display: grid; gap: var(--espace-2); }
+.alerte-ligne {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-3);
+  padding: var(--espace-3) var(--espace-4);
+  border-radius: var(--rayon);
+  background: var(--color-agri-accent-pale);
+  color: var(--color-agri-texte);
+  text-decoration: none;
+}
+.alerte-ligne svg { width: 22px; height: 22px; color: var(--color-agri-accent-fonce); flex-shrink: 0; }
+.alerte-ligne span { flex: 1; }
+.alerte-ligne:hover { color: var(--color-agri-texte); filter: brightness(0.98); }
+
+.filtre-ligne { display: flex; flex-wrap: wrap; gap: var(--espace-3); align-items: flex-end; margin-bottom: var(--espace-4); }
+.filtre-ligne .champ { flex: 1 1 200px; min-width: 0; }
+
+.cellule-actions { display: flex; flex-wrap: wrap; gap: var(--espace-2); }
+.cellule-actions .btn { min-height: 40px; padding: 0 var(--espace-3); font-size: 14px; }
+
+.parametre-valeur { display: flex; gap: var(--espace-2); align-items: center; }
+.parametre-valeur input { max-width: 140px; }
+
+.zones { display: flex; flex-wrap: wrap; gap: var(--espace-2); }
+
+.lignes-admin .carte { display: grid; gap: var(--espace-2); }
+
+@media (min-width: 900px) {
+  .graphiques { grid-template-columns: 1.4fr 1fr; }
+}

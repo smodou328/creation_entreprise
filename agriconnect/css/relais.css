@@ -1,0 +1,98 @@
+/* =====================================================================
+   AgriConnect — relais.css                                    (Lot 3)
+   Tableau du point relais, vérification, producteurs, espace producteur.
+   ===================================================================== */
+
+.entete-point {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-3);
+  padding: var(--espace-4);
+  margin-bottom: var(--espace-4);
+  border-radius: var(--rayon);
+  background: var(--color-agri-vert);
+  color: var(--color-agri-blanc);
+}
+.entete-point > div { flex: 1 1 200px; min-width: 0; }
+.entete-point svg { width: 36px; height: 36px; flex-shrink: 0; }
+.entete-point h1 { color: var(--color-agri-blanc); margin: 0; font-size: 20px; }
+.entete-point p { margin: 0; opacity: 0.9; font-size: 14px; }
+.entete-point .btn { margin-left: auto; }
+@media (max-width: 480px) {
+  .entete-point .btn { width: 100%; margin-left: 0; }
+}
+
+.tache {
+  display: grid;
+  gap: var(--espace-2);
+}
+.tache__haut { display: flex; justify-content: space-between; gap: var(--espace-2); align-items: flex-start; }
+.tache__haut h3 { margin: 0; }
+.tache .details { font-size: 14px; }
+
+.attendu {
+  padding: var(--espace-2) var(--espace-3);
+  border-radius: var(--rayon-petit);
+  background: var(--color-agri-vert-tres-pale);
+  font-size: 14px;
+}
+
+.chrono {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px var(--espace-3);
+  border-radius: var(--rayon-rond);
+  background: var(--color-agri-vert-pale);
+  color: var(--color-agri-vert);
+  font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.chrono svg { width: 16px; height: 16px; }
+
+.prix-calcule {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--espace-3);
+  padding: var(--espace-3);
+  border-radius: var(--rayon-petit);
+  background: var(--color-agri-accent-pale);
+  font-size: 14px;
+}
+.prix-calcule strong { font-family: var(--font-titre); font-size: 18px; color: var(--color-agri-vert); }
+
+.numero-champ {
+  display: inline-grid;
+  place-items: center;
+  width: 24px; height: 24px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--color-agri-vert);
+  color: var(--color-agri-blanc);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.carte-producteur { display: flex; gap: var(--espace-3); align-items: flex-start; }
+.avatar {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 44px; height: 44px;
+  border-radius: 50%;
+  background: var(--color-agri-vert-pale);
+  color: var(--color-agri-vert);
+  font-family: var(--font-titre);
+  font-weight: 700;
+}
+.carte-producteur__corps { flex: 1; min-width: 0; }
+.carte-producteur__corps h3 { margin: 0; }
+.carte-producteur__corps p { margin: 2px 0; font-size: 14px; }
+.badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+
+@media (min-width: 900px) {
+  .colonnes-relais { display: grid; grid-template-columns: 1fr 1fr; gap: var(--espace-5); align-items: start; }
+}

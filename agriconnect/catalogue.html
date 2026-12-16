@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Catalogue des lots vérifiés — AgriConnect</title>
+  <meta name="description" content="AgriConnect : produits agricoles vérifiés, du champ à votre table, en toute confiance.">
+  <meta name="theme-color" content="#1B5E20">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="img/icone-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="css/charte.css">
+  <link rel="stylesheet" href="css/commun.css">
+  <link rel="stylesheet" href="css/catalogue.css">
+</head>
+<body>
+  <header id="entete" class="entete"></header>
+  <nav id="navigation" class="nav-principale" aria-label="Navigation principale"></nav>
+  <main id="contenu" class="page">
+
+    <div class="titre-page"><div><h1>Catalogue</h1><p>Lots vérifiés par nos points relais : photo, pesée, critères.</p></div></div>
+    <form id="form-filtres" role="search">
+      <div class="recherche">
+        <span id="icone-recherche"></span>
+        <label class="sr-only" for="q">Rechercher</label>
+        <input id="q" name="q" type="search" placeholder="Produit, commune, village…" autocomplete="off">
+      </div>
+      <div class="pastilles-produits" id="pastilles" aria-label="Filtrer par produit"></div>
+      <div class="filtres">
+        <div class="champ"><label for="region">Région</label><select id="region" name="region"><option value="">Toutes</option></select></div>
+        <div class="champ"><label for="prix-max">Prix maximum (FCFA)</label><input id="prix-max" name="prix_max" type="number" min="0" step="500" inputmode="numeric" placeholder="Sans limite"></div>
+        <div class="champ"><label for="qte-min">Quantité minimum</label><input id="qte-min" name="qte_min" type="number" min="1" step="1" inputmode="numeric" placeholder="1"></div>
+        <div class="champ"><label for="tri">Trier par</label>
+          <select id="tri" name="tri">
+            <option value="recent">Les plus récents</option>
+            <option value="prix_asc">Prix croissant</option>
+            <option value="prix_desc">Prix décroissant</option>
+            <option value="validite">Fin de validité proche</option>
+          </select>
+        </div>
+      </div>
+    </form>
+    <div class="barre-resultats"><span id="nb-resultats" aria-live="polite"></span><button class="btn btn--texte btn--petit" type="button" id="effacer">Effacer les filtres</button></div>
+    <div class="grille-cartes" id="resultats"></div>
+    <nav class="pagination" id="pagination" aria-label="Pages de résultats"></nav>
+  </main>
+  <footer id="pied" class="pied"></footer>
+  <script>if (location.protocol === 'file:') document.addEventListener('DOMContentLoaded', () => document.body.insertAdjacentHTML('afterbegin', '<div class="bandeau bandeau--erreur">Ouvrez le site avec Live Server (bouton Go Live dans VS Code) : il ne fonctionne pas en double-cliquant sur le fichier.</div>'));</script>
+  <script type="module" src="js/catalogue/catalogue.js"></script>
+</body>
+</html>

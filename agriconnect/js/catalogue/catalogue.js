@@ -1,0 +1,186 @@
+// =====================================================================
+// AgriConnect — catalogue.js                                    (Lot 4)
+// Lots vérifiés : recherche par mot-clé, filtres combinables, tri,
+// pagination par 20, sans recharger la page.
+// =====================================================================
+
+import { supabase } from '../commun/config.js';
+import { getProfil } from '../commun/auth.js';
+import { afficherLayout } from '../commun/layout.js';
+import { esc } from '../commun/format.js';
+import { icone } from '../commun/icones.js';
+import { etatVide, afficherChargement } from '../commun/ui.js';
+import { PRODUITS } from '../commun/statuts.js';
+import { renderCarteLot } from './carte-lot.js';
+
+const PAR_PAGE = 20;
+const profil = await getProfil();
+afficherLayout(profil);
+
+const form = document.getElementById('form-filtres');
+const champQ = document.getElementById('q');
+const champRegion = document.getElementById('region');
+const champPrix = document.getElementById('prix-max');
+const champQte = document.getElementById('qte-min');
+const champTri = document.getElementById('tri');
+const zone = document.getElementById('resultats');
+const nb = document.getElementById('nb-resultats');
+const pagination = document.getElementById('pagination');
+const pastilles = document.getElementById('pastilles');
+document.getElementById('icone-recherche').innerHTML = icone('recherche');
+
+// État des filtres, lu depuis l'adresse (ex. /catalogue?q=oignon)
+const params = new URLSearchParams(location.search);
+const etat = {
+  q: params.get('q') || '',
+  produit: params.get('produit') || '',
+  region: params.get('region') || '',
+  prix_max: params.get('prix_max') || '',
+  qte_min: params.get('qte_min') || '',
+  tri: params.get('tri') || 'recent',
+  page: Math.max(0, Number(params.get('page') || 1) - 1)
+};
+
+pastilles.innerHTML = [['', 'Tous'], ...Object.entries(PRODUITS).map(([k, p]) => [k, p.nom])]
+  .map(([code, nom]) => `<button type="button" data-produit="${code}" aria-pressed="${etat.produit === code}">${esc(nom)}</button>`).join('');
+
+// Lots expirés retirés et réservations dépassées libérées (CDC §7)
+await supabase.rpc('liberer_expires');
+
+// Régions présentes dans le catalogue
+const { data: regions } = await supabase.from('v_catalogue').select('region');
+[...new Set((regions || []).map((r) => r.region).filter(Boolean))].sort().forEach((r) => {
+  champRegion.insertAdjacentHTML('beforeend', `<option value="${esc(r)}">${esc(r)}</option>`);
+});
+
+champQ.value = etat.q;
+champRegion.value = etat.region;
+champPrix.value = etat.prix_max;
+champQte.value = etat.qte_min;
+champTri.value = etat.tri;
+
+const sansAccent = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+function majAdresse() {
+  const p = new URLSearchParams();
+  for (const [k, v] of Object.entries(etat)) {
+    if (k === 'page') { if (v > 0) p.set('page', v + 1); continue; }
+    if (v && !(k === 'tri' && v === 'recent')) p.set(k, v);
+  }
+  history.replaceState(null, '', `${location.pathname}${p.toString() ? '?' + p : ''}`);
+}
+
+let requeteEnCours = 0;
+async function charger() {
+  const numero = ++requeteEnCours;
+  afficherChargement(zone);
+  majAdresse();
+
+  let req = supabase.from('v_catalogue').select('*', { count: 'exact' });
+
+  // Mot-clé : nom du produit (sans accent), commune, région, village, point relais
+  const q = etat.q.replace(/[%,()*:"\\]/g, ' ').trim();
+  if (q) {
+    const codes = Object.entries(PRODUITS).filter(([, p]) => sansAccent(p.nom).includes(sansAccent(q))).map(([k]) => k);
+    const conditions = [`point_relais_commune.ilike.%${q}%`, `region.ilike.%${q}%`,
+      `producteur_village.ilike.%${q}%`, `point_relais_nom.ilike.%${q}%`];
+    if (codes.length) conditions.unshift(`produit.in.(${codes.join(',')})`);
+    req = req.or(conditions.join(','));
+  }
+  if (etat.produit) req = req.eq('produit', etat.produit);
+  if (etat.region) req = req.eq('region', etat.region);
+  if (Number(etat.prix_max) > 0) req = req.lte('prix_vente_unitaire', Number(etat.prix_max));
+  if (Number(etat.qte_min) > 0) req = req.gte('quantite_disponible', Number(etat.qte_min));
+
+  const tri = {
+    recent: ['verifie_le', false],
+    prix_asc: ['prix_vente_unitaire', true],
+    prix_desc: ['prix_vente_unitaire', false],
+    validite: ['valide_jusqu_au', true]
+  }[etat.tri] || ['verifie_le', false];
+  const grouperParProduit = !etat.produit && !etat.q;
+  req = req.order(tri[0], { ascending: tri[1] }).order('id');
+  if (grouperParProduit) req = req.limit(200);
+  else req = req.range(etat.page * PAR_PAGE, etat.page * PAR_PAGE + PAR_PAGE - 1);
+
+  const { data, count, error } = await req;
+  if (numero !== requeteEnCours) return; // une recherche plus récente a été lancée
+
+  if (error) {
+    console.error(error);
+    nb.textContent = '';
+    pagination.innerHTML = '';
+    return etatVide(zone, 'Le catalogue est momentanément indisponible. Vérifiez votre connexion.', '', 'alerte');
+  }
+
+  let visibles = data;
+  let total = count ?? 0;
+  const comptes = new Map();
+  if (grouperParProduit) {
+    const uniques = [];
+    for (const lot of data) {
+      comptes.set(lot.produit, (comptes.get(lot.produit) || 0) + 1);
+      if (comptes.get(lot.produit) === 1) uniques.push(lot);
+    }
+    total = uniques.length;
+    visibles = uniques.slice(etat.page * PAR_PAGE, etat.page * PAR_PAGE + PAR_PAGE);
+    nb.textContent = `${total} produit${total > 1 ? 's' : ''} vérifié${total > 1 ? 's' : ''}`;
+  } else {
+    nb.textContent = `${total} lot${total > 1 ? 's' : ''} vérifié${total > 1 ? 's' : ''}`;
+  }
+
+  if (!visibles.length) {
+    pagination.innerHTML = '';
+    return etatVide(zone, 'Aucun lot ne correspond à ta recherche.',
+      '<button class="btn btn--secondaire btn--petit" type="button" data-effacer>Effacer les filtres</button>', 'recherche');
+  }
+  zone.innerHTML = visibles.map((lot) => renderCarteLot(lot, comptes.get(lot.produit) || 1)).join('');
+
+  const pages = Math.ceil(total / PAR_PAGE);
+  pagination.innerHTML = pages > 1 ? `
+    <button class="btn btn--secondaire btn--petit" type="button" data-page="${etat.page - 1}" ${etat.page === 0 ? 'disabled' : ''}>${icone('gauche')}Précédent</button>
+    <span class="petit texte-doux">Page ${etat.page + 1} sur ${pages}</span>
+    <button class="btn btn--secondaire btn--petit" type="button" data-page="${etat.page + 1}" ${etat.page >= pages - 1 ? 'disabled' : ''}>Suivant${icone('droite')}</button>` : '';
+}
+
+function effacer() {
+  Object.assign(etat, { q: '', produit: '', region: '', prix_max: '', qte_min: '', tri: 'recent', page: 0 });
+  champQ.value = ''; champRegion.value = ''; champPrix.value = ''; champQte.value = ''; champTri.value = 'recent';
+  pastilles.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.produit === '')));
+  charger();
+}
+
+let minuterie;
+champQ.addEventListener('input', () => {
+  clearTimeout(minuterie);
+  minuterie = setTimeout(() => { etat.q = champQ.value.trim(); etat.page = 0; charger(); }, 300);
+});
+form.addEventListener('submit', (e) => { e.preventDefault(); etat.q = champQ.value.trim(); etat.page = 0; charger(); });
+form.addEventListener('change', (e) => {
+  if (e.target === champQ) return;
+  etat.region = champRegion.value;
+  etat.prix_max = champPrix.value;
+  etat.qte_min = champQte.value;
+  etat.tri = champTri.value;
+  etat.page = 0;
+  charger();
+});
+pastilles.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-produit]');
+  if (!b) return;
+  etat.produit = b.dataset.produit;
+  etat.page = 0;
+  pastilles.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  charger();
+});
+pagination.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-page]');
+  if (!b || b.disabled) return;
+  etat.page = Number(b.dataset.page);
+  charger();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+document.getElementById('effacer').addEventListener('click', effacer);
+zone.addEventListener('click', (e) => { if (e.target.closest('[data-effacer]')) effacer(); });
+
+charger();

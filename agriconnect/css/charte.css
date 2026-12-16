@@ -1,0 +1,67 @@
+/* =====================================================================
+   AgriConnect — charte.css                          (Lot 1, CDC §5)
+   Seul fichier où les couleurs et les polices sont écrites.
+   Toutes les autres feuilles utilisent var(--...).
+   Contrastes vérifiés (WCAG, seuil 4,5 : 1 pour le texte) :
+     texte #1F2933 sur fond #F7F9F4 ............ 14,9 : 1
+     vert #1B5E20 sur fond ...................... 7,4 : 1
+     vert clair #2E7D32 sur fond ................ 4,8 : 1
+     blanc sur vert principal ................... 7,9 : 1
+     texte foncé sur accent #F7931E ............. 6,4 : 1
+   L'accent orange reprend le visuel AgriConnect (« Connect » du logo).
+   ===================================================================== */
+
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Poppins:wght@600;700&display=swap");
+
+:root {
+  /* Couleurs de la charte */
+  --color-agri-vert: #1B5E20;
+  --color-agri-vert-clair: #2E7D32;
+  --color-agri-accent: #F7931E;
+  --color-agri-fond: #F7F9F4;
+  --color-agri-texte: #1F2933;
+
+  /* Déclinaisons (dérivées de la charte) */
+  --color-agri-blanc: #FFFFFF;
+  --color-agri-vert-pale: #E6F2E6;
+  --color-agri-vert-tres-pale: #F1F8F0;
+  --color-agri-accent-pale: #FFF1E0;
+  --color-agri-accent-fonce: #8A4B00;
+  --color-agri-texte-doux: #55606B;
+  --color-agri-bordure: #D9E3D4;
+  --color-agri-erreur: #B42318;
+  --color-agri-erreur-pale: #FDECEA;
+  --color-agri-ombre: rgba(27, 94, 32, 0.10);
+  --color-agri-ombre-forte: rgba(0, 0, 0, 0.20);
+  --color-agri-gris-pale: #EEF1F3;
+  --color-agri-accent-bordure: #F5D3A8;
+  --color-agri-erreur-bordure: #F3C0BA;
+  --color-agri-voile: rgba(31, 41, 51, 0.55);
+  --color-agri-voile-fonce: rgba(31, 41, 51, 0.75);
+  --color-agri-blanc-voile: rgba(255, 255, 255, 0.14);
+
+  /* Typographies */
+  --font-titre: "Poppins", "Segoe UI", Arial, sans-serif;
+  --font-texte: "Inter", "Segoe UI", Arial, sans-serif;
+
+  /* Tailles sur mobile (CDC §5) */
+  --taille-titre-page: 24px;
+  --taille-titre-section: 18px;
+  --taille-bouton: 16px;
+  --taille-texte: 16px;
+  --taille-petit: 14px;
+
+  /* Espacements, rayons */
+  --espace-1: 4px;
+  --espace-2: 8px;
+  --espace-3: 12px;
+  --espace-4: 16px;
+  --espace-5: 24px;
+  --espace-6: 32px;
+  --espace-7: 48px;
+  --rayon: 12px;
+  --rayon-petit: 8px;
+  --rayon-rond: 999px;
+  --hauteur-bouton: 48px;
+  --hauteur-nav: 64px;
+}

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Partenaires — AgriConnect</title>
+  <meta name="description" content="AgriConnect : produits agricoles vérifiés, du champ à votre table, en toute confiance.">
+  <meta name="theme-color" content="#1B5E20">
+  <link rel="icon" href="../img/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../img/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="../img/icone-192.png">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="stylesheet" href="../css/charte.css">
+  <link rel="stylesheet" href="../css/commun.css">
+  <link rel="stylesheet" href="../css/admin.css">
+</head>
+<body>
+  <header id="entete" class="entete"></header>
+  <nav id="navigation" class="nav-principale" aria-label="Navigation principale"></nav>
+  <main id="contenu" class="page">
+
+    <div class="titre-page"><div><h1>Partenaires</h1><p>Qualifier, suivre la fiabilité, suspendre.</p></div></div>
+    <div class="onglets" id="onglets">
+      <button type="button" data-onglet="producteurs" aria-selected="true">Producteurs</button>
+      <button type="button" data-onglet="point_relais" aria-selected="false">Points relais</button>
+      <button type="button" data-onglet="livreur" aria-selected="false">Livreurs</button>
+      <button type="button" data-onglet="client" aria-selected="false">Clients</button>
+    </div>
+    <div id="zone-partenaires"><div class="chargement">Chargement…</div></div>
+  </main>
+  <footer id="pied" class="pied"></footer>
+  <script>if (location.protocol === 'file:') document.addEventListener('DOMContentLoaded', () => document.body.insertAdjacentHTML('afterbegin', '<div class="bandeau bandeau--erreur">Ouvrez le site avec Live Server (bouton Go Live dans VS Code) : il ne fonctionne pas en double-cliquant sur le fichier.</div>'));</script>
+  <script type="module" src="../js/admin/partenaires.js"></script>
+</body>
+</html>

@@ -1,0 +1,226 @@
+// =====================================================================
+// AgriConnect — commandes.js                                    (Lot 5)
+// « Mes commandes » du client : devis avec compte à rebours, paiement,
+// suivi étape par étape, code de retrait, contestation, notes.
+// =====================================================================
+
+import { RACINE } from '../commun/chemins.js';
+import { supabase } from '../commun/config.js';
+import { exigerRole } from '../commun/auth.js';
+import { afficherLayout, majCompteur } from '../commun/layout.js';
+import { esc, formatFCFA, formatQuantite, formatDate, formatDateHeure, formatPoids } from '../commun/format.js';
+import { icone } from '../commun/icones.js';
+import { etatVide, afficherErreur, afficherMessage, confirmer, ouvrirFenetre, activerOnglets } from '../commun/ui.js';
+import { STATUTS_COMMANDE, MOYENS_PAIEMENT, TYPES_INCIDENT, badge, nomProduit } from '../commun/statuts.js';
+import { urlPhoto, urlsPhotosPrivees, champPhotos, envoyerPhotos } from '../relais/photos.js';
+import { ouvrirNotation } from '../catalogue/notation.js';
+import { demarrerCompteARebours, arreterTousLesComptes } from './compte-a-rebours.js';
+
+const profil = await exigerRole(['client']);
+afficherLayout(profil);
+
+const params = new URLSearchParams(location.search);
+const idOuvert = params.get('commande');
+if (params.get('nouvelle')) {
+  afficherMessage('Commande passée : la quantité est réservée. Nous cherchons un livreur au tarif de la grille.', 'succes', 8000);
+}
+
+const liste = document.getElementById('liste-commandes');
+const EN_COURS = ['en_attente_livreur', 'devis_envoye', 'payee', 'en_transport', 'livree', 'deposee_point_retrait'];
+let onglet = 'en_cours';
+let commandes = [];
+
+activerOnglets(document.getElementById('onglets'), (o) => { onglet = o; dessiner(); });
+
+async function charger() {
+  await supabase.rpc('liberer_expires'); // devis et réservations dépassés (CDC §7)
+  const { data, error } = await supabase.from('v_commandes_client').select('*').order('created_at', { ascending: false });
+  if (error) {
+    afficherErreur(error);
+    return etatVide(liste, 'Impossible de charger vos commandes.', '', 'alerte');
+  }
+  commandes = data;
+  majCompteur('commandes', data.filter((c) => c.statut === 'devis_envoye' || (c.statut === 'livree' && !c.notee)).length);
+  if (idOuvert) {
+    const c = data.find((x) => x.id === idOuvert);
+    if (c && !EN_COURS.includes(c.statut)) {
+      onglet = 'terminees';
+      document.querySelectorAll('#onglets [data-onglet]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.onglet === 'terminees')));
+    }
+  }
+  dessiner();
+}
+
+function enTete(c) {
+  return `<summary>
+      <img src="${esc(urlPhoto(c.photo))}" alt="">
+      <span class="commande__titre"><strong>${esc(nomProduit(c.produit))} · ${formatQuantite(c.quantite, c.unite)}</strong>
+        <span>${esc(c.reference)} · ${formatDate(c.created_at)}${c.total_livre ? ` · ${formatFCFA(c.total_livre)}` : ''}</span></span>
+      ${badge(STATUTS_COMMANDE, c.statut)}
+    </summary>`;
+}
+
+function lieu(c) {
+  return c.mode_reception === 'domicile'
+    ? `À domicile — ${esc(c.zone)} : ${esc(c.adresse)}`
+    : `${esc(c.retrait_nom || 'Point de retrait')}${c.retrait_commune ? `, ${esc(c.retrait_commune)}` : ''}`;
+}
+
+function blocDevis(c) {
+  return `<div class="devis">
+      <h3>Votre devis <span data-rebours="${esc(c.devis_expire_le)}"></span></h3>
+      <ul class="recap">
+        <li><span>Produits (${formatQuantite(c.quantite, c.unite)} × ${formatFCFA(c.prix_vente_unitaire)})</span><strong>${formatFCFA(c.prix_produits)}</strong></li>
+        <li><span>Transport (grille, livreur ${esc(c.livreur_prenom || '')})</span><strong>${formatFCFA(c.prix_transport)}</strong></li>
+        <li class="total"><span>Prix livré</span><span>${formatFCFA(c.total_livre)}</span></li>
+      </ul>
+      <p class="petit" style="margin-top:8px">${icone('lieu', 'sr-only')}Réception : ${lieu(c)} · ${esc(c.creneau)}</p>
+      <div class="actions">
+        <a class="btn btn--accent" href="${RACINE}paiement.html?commande=${encodeURIComponent(c.id)}">Payer ${formatFCFA(c.total_livre)}</a>
+        <button class="btn btn--texte" type="button" data-action="annuler" data-id="${c.id}">Annuler</button>
+      </div>
+    </div>`;
+}
+
+function corps(c) {
+  const morceaux = [];
+  if (c.statut === 'en_attente_livreur') {
+    morceaux.push(`<div class="encadre"><p>${icone('camion', 'sr-only')}<strong>Recherche d’un livreur partenaire</strong> sur la route, au tarif de la grille.</p>
+      <p class="petit texte-doux">Quantité réservée jusqu’au ${formatDateHeure(c.reservation_expire_le)}. Vous recevrez le devis dès qu’un livreur accepte.</p>
+      <button class="btn btn--texte btn--petit" type="button" data-action="annuler" data-id="${c.id}">Annuler la commande</button></div>`);
+  }
+  if (c.statut === 'devis_envoye') morceaux.push(blocDevis(c));
+
+  if (['payee', 'en_transport', 'livree', 'deposee_point_retrait'].includes(c.statut)) {
+    morceaux.push(`<div class="carte">
+        <h3>Code de retrait</h3>
+        <div class="code-retrait" data-code="${c.id}" aria-live="polite"><span>·</span><span>·</span><span>·</span><span>·</span><span>·</span><span>·</span></div>
+        <p class="petit texte-doux centre">À donner au livreur seulement à la réception de la marchandise.</p>
+      </div>`);
+  }
+
+  morceaux.push(`<dl class="details">
+      <dt>Réception</dt><dd>${lieu(c)}</dd>
+      <dt>Créneau</dt><dd>${esc(c.creneau)}</dd>
+      <dt>Poids</dt><dd>${formatPoids(c.poids_kg)}</dd>
+      <dt>Départ</dt><dd>${esc(c.enlevement_commune)}</dd>
+      ${c.total_livre ? `<dt>Prix livré</dt><dd>${formatFCFA(c.total_livre)}</dd>` : ''}
+      ${c.paye_le ? `<dt>Payée le</dt><dd>${formatDateHeure(c.paye_le)} (${esc(MOYENS_PAIEMENT[c.moyen_paiement] || '')})</dd>` : ''}
+    </dl>`);
+
+  if (c.photos_livraison?.length) morceaux.push(`<div><h3>Photos de livraison</h3><div class="photos-apercu" data-photos="${c.id}"></div></div>`);
+
+  morceaux.push(`<div><h3>Suivi</h3><ol class="suivi" data-suivi="${c.id}"><li><strong>Chargement…</strong></li></ol></div>`);
+
+  const actions = [];
+  if (c.statut === 'livree' && !c.notee) actions.push(`<button class="btn" type="button" data-action="noter" data-id="${c.id}">${icone('etoile')}Noter le service</button>`);
+  if (['payee', 'en_transport', 'livree', 'deposee_point_retrait'].includes(c.statut)) {
+    actions.push(c.contestation_ouverte
+      ? '<span class="badge badge--alerte">Contestation en cours de traitement</span>'
+      : `<button class="btn btn--secondaire" type="button" data-action="contester" data-id="${c.id}">Contester avec photos</button>`);
+  }
+  if (actions.length) morceaux.push(`<div class="actions">${actions.join('')}</div>`);
+  return morceaux.join('');
+}
+
+function dessiner() {
+  arreterTousLesComptes();
+  const visibles = commandes.filter((c) => (onglet === 'en_cours') === EN_COURS.includes(c.statut));
+  if (!visibles.length) {
+    return etatVide(liste, onglet === 'en_cours' ? 'Aucune commande en cours.' : 'Aucune commande terminée.',
+      onglet === 'en_cours' ? '<a class="btn" href="${RACINE}catalogue.html">Voir le catalogue</a>' : '', 'commandes');
+  }
+  liste.innerHTML = visibles.map((c) => {
+    const ouvert = c.id === idOuvert || c.statut === 'devis_envoye' || (c.statut === 'livree' && !c.notee);
+    return `<details class="commande" data-id="${c.id}" ${ouvert ? 'open' : ''}>${enTete(c)}<div class="commande__corps">${corps(c)}</div></details>`;
+  }).join('');
+  liste.querySelectorAll('details[open]').forEach(detailler);
+  liste.querySelectorAll('details').forEach((d) => d.addEventListener('toggle', () => d.open && detailler(d)));
+  if (idOuvert) liste.querySelector(`details[data-id="${CSS.escape(idOuvert)}"]`)?.scrollIntoView({ block: 'start' });
+}
+
+// Charge le suivi, le code et les photos d'une commande ouverte
+async function detailler(details) {
+  if (details.dataset.charge) return;
+  details.dataset.charge = '1';
+  const c = commandes.find((x) => x.id === details.dataset.id);
+
+  details.querySelectorAll('[data-rebours]').forEach((el) => demarrerCompteARebours(el, el.dataset.rebours, { aLaFin: () => setTimeout(charger, 1500) }));
+
+  const zoneSuivi = details.querySelector('[data-suivi]');
+  const { data: suivis } = await supabase.from('suivis').select('statut, commentaire, created_at').eq('commande_id', c.id).order('created_at');
+  zoneSuivi.innerHTML = (suivis || []).map((s) =>
+    `<li><strong>${esc(s.commentaire || STATUTS_COMMANDE[s.statut]?.libelle || s.statut)}</strong><time datetime="${esc(s.created_at)}">${formatDateHeure(s.created_at)}</time></li>`).join('')
+    || '<li><strong>Aucune étape pour le moment</strong></li>';
+
+  const zoneCode = details.querySelector('[data-code]');
+  if (zoneCode) {
+    const { data: code } = await supabase.from('codes_retrait').select('code').eq('commande_id', c.id).maybeSingle();
+    if (code) zoneCode.innerHTML = [...code.code].map((d) => `<span>${d}</span>`).join('');
+    zoneCode.setAttribute('aria-label', code ? `Code de retrait ${code.code.split('').join(' ')}` : 'Code indisponible');
+  }
+
+  const zonePhotos = details.querySelector('[data-photos]');
+  if (zonePhotos) {
+    const urls = await urlsPhotosPrivees(c.photos_livraison, 'livraisons');
+    zonePhotos.innerHTML = urls.map((u, i) => `<figure><img src="${esc(u)}" alt="Photo de livraison ${i + 1}"></figure>`).join('');
+  }
+}
+
+// --------------------------------------------------------------- Actions
+liste.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-action]');
+  if (!b) return;
+  const c = commandes.find((x) => x.id === b.dataset.id);
+  if (!c) return;
+
+  if (b.dataset.action === 'annuler') {
+    if (!await confirmer('La quantité réservée sera rendue au lot.', { titre: 'Annuler la commande ?', oui: 'Annuler la commande', non: 'Garder', danger: true })) return;
+    const { error } = await supabase.rpc('annuler_commande', { p_commande_id: c.id });
+    if (error) return afficherErreur(error);
+    afficherMessage('Commande annulée.', 'succes');
+    charger();
+  }
+
+  if (b.dataset.action === 'noter') ouvrirNotation(c, charger);
+
+  if (b.dataset.action === 'contester') {
+    const { element, fermer } = ouvrirFenetre(`
+      <h2>Contester la commande</h2>
+      <p class="petit texte-doux">${esc(c.reference)}. AgriConnect examine votre contestation ; si la faute vient de nous, vous êtes remboursé.</p>
+      <form class="formulaire" id="form-contestation">
+        <div class="champ"><label for="type">Problème</label>
+          <select id="type">${['non_conforme', 'retard', 'perte', 'autre'].map((t) => `<option value="${t}">${TYPES_INCIDENT[t]}</option>`).join('')}</select></div>
+        <div class="champ"><label for="description">Description</label><textarea id="description" required placeholder="Ex. 2 sacs humides, poids inférieur…"></textarea></div>
+        <div class="champ"><span class="libelle">Photos</span><div id="photos-contestation"></div></div>
+        <div class="actions actions--colonne">
+          <button class="btn" type="submit">Envoyer la contestation</button>
+          <button class="btn btn--texte" type="button" data-fermer>Annuler</button>
+        </div>
+      </form>`);
+    const photos = champPhotos(element.querySelector('#photos-contestation'), { libelle: 'Ajouter une photo', max: 3, id: 'photos-c' });
+    element.querySelector('form').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const description = element.querySelector('#description').value.trim();
+      if (!description) return afficherMessage('Décrivez le problème.', 'erreur');
+      ev.submitter.disabled = true;
+      ev.submitter.textContent = 'Envoi…';
+      try {
+        const chemins = await envoyerPhotos(photos.fichiers(), 'incidents', c.id);
+        const { error } = await supabase.rpc('contester_commande', {
+          p_commande_id: c.id, p_type: element.querySelector('#type').value, p_description: description, p_photos: chemins
+        });
+        if (error) throw error;
+        fermer();
+        afficherMessage('Contestation envoyée : AgriConnect vous répond rapidement.', 'succes');
+        charger();
+      } catch (err) {
+        ev.submitter.disabled = false;
+        ev.submitter.textContent = 'Envoyer la contestation';
+        afficherErreur(err);
+      }
+    });
+  }
+});
+
+charger();

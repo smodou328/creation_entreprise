@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Du champ à votre table — AgriConnect</title>
+  <meta name="description" content="AgriConnect : produits agricoles vérifiés, du champ à votre table, en toute confiance.">
+  <meta name="theme-color" content="#1B5E20">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="img/icone-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="css/charte.css">
+  <link rel="stylesheet" href="css/commun.css">
+  <link rel="stylesheet" href="css/catalogue.css">
+</head>
+<body>
+  <header id="entete" class="entete"></header>
+  <nav id="navigation" class="nav-principale" aria-label="Navigation principale"></nav>
+  <main id="contenu" class="page">
+
+    <section class="hero">
+      <div class="hero__contenu">
+        <h1>Du champ à votre table, <em>en toute confiance</em></h1>
+        <p>Des lots agricoles vérifiés par un point relais, payés avant l’achat au producteur et livrés par des transporteurs partenaires, avec un suivi jusqu’à la réception.</p>
+        <form class="hero__recherche" action="catalogue.html" role="search">
+          <label class="sr-only" for="q-accueil">Rechercher un produit</label>
+          <input id="q-accueil" name="q" type="search" placeholder="Oignon, mil, arachide…">
+          <button class="btn btn--accent" type="submit">Rechercher</button>
+        </form>
+        <div class="actions" id="actions-hero">
+          <a class="btn btn--secondaire" href="catalogue.html">Voir le catalogue</a>
+          <a class="btn btn--secondaire" href="inscription.html">Devenir partenaire</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="titre-etapes">
+      <div class="section__entete"><h2 id="titre-etapes">Comment ça marche</h2></div>
+      <ol class="etapes" id="etapes"></ol>
+    </section>
+
+    <section class="section" aria-labelledby="titre-moment">
+      <div class="section__entete">
+        <h2 id="titre-moment">Produits du moment</h2>
+        <a href="catalogue.html">Tout voir</a>
+      </div>
+      <div class="grille-cartes" id="produits-moment"><div class="chargement">Chargement…</div></div>
+    </section>
+
+    <section class="section publics" aria-label="Pour qui ?">
+      <div class="public">
+        <h2 id="titre-producteurs"></h2>
+        <ul>
+          <li>Vendez vos récoltes sans smartphone : votre point relais saisit pour vous.</li>
+          <li>Prix fixé pendant la validité du lot, contrat d’achat clair.</li>
+          <li>Payé dès le contrôle de la marchandise à l’enlèvement.</li>
+        </ul>
+        <a class="btn" href="inscription.html?role=producteur">Devenir producteur partenaire</a>
+      </div>
+      <div class="public public--acheteurs">
+        <h2 id="titre-acheteurs"></h2>
+        <ul>
+          <li>Banabanas et grossistes : des lots vérifiés (photo, pesée, critères).</li>
+          <li>Un prix « livré » clair : produit et transport, sans surprise.</li>
+          <li>Livraison confirmée par un code, remboursement si la faute vient de nous.</li>
+        </ul>
+        <a class="btn" href="inscription.html?role=client">Créer un compte acheteur</a>
+      </div>
+    </section>
+
+    <section class="section atouts" id="atouts" aria-label="Nos engagements"></section>
+
+    <section class="section bande-cta">
+      <div>
+        <h2>Rejoignez AgriConnect dès maintenant !</h2>
+        <p>Ensemble, cultivons un Sénégal plus prospère.</p>
+      </div>
+      <a class="btn" href="inscription.html">Créer un compte</a>
+    </section>
+  </main>
+  <footer id="pied" class="pied"></footer>
+  <script>if (location.protocol === 'file:') document.addEventListener('DOMContentLoaded', () => document.body.insertAdjacentHTML('afterbegin', '<div class="bandeau bandeau--erreur">Ouvrez le site avec Live Server (bouton Go Live dans VS Code) : il ne fonctionne pas en double-cliquant sur le fichier.</div>'));</script>
+  <script type="module" src="js/catalogue/accueil.js"></script>
+</body>
+</html>

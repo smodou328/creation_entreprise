@@ -1,0 +1,120 @@
+// =====================================================================
+// AgriConnect — connexion.js                                    (Lot 2)
+// Connexion, mot de passe oublié, choix d'un nouveau mot de passe.
+// =====================================================================
+
+import { supabase } from '../commun/config.js';
+import { getProfil, getErreurProfil, accueilDuRole, deconnecter } from '../commun/auth.js';
+import { afficherLayout, libelleRole } from '../commun/layout.js';
+import { esc } from '../commun/format.js';
+import { afficherMessage, afficherErreur, messageErreur, pendant } from '../commun/ui.js';
+
+// Mettre à false pour masquer les comptes de démonstration
+const AFFICHER_COMPTES_DEMO = true;
+const COMPTES_DEMO = [
+  ['fatou@demo.agriconnect.sn', 'Fatou — cliente banabana'],
+  ['modou@demo.agriconnect.sn', 'Modou — point relais de Mboro'],
+  ['cheikh@demo.agriconnect.sn', 'Cheikh — livreur'],
+  ['awa@demo.agriconnect.sn', 'Awa — productrice'],
+  ['admin@demo.agriconnect.sn', 'Administrateur AgriConnect']
+];
+
+const blocs = {
+  connexion: document.getElementById('bloc-connexion'),
+  oubli: document.getElementById('bloc-oubli'),
+  nouveau: document.getElementById('bloc-nouveau')
+};
+function montrer(nom) {
+  Object.entries(blocs).forEach(([k, el]) => el.classList.toggle('cache', k !== nom));
+}
+
+const recuperation = location.hash.includes('type=recovery');
+let profil = await getProfil();
+afficherLayout(profil);
+
+// Adresse de retour : seulement une page de ce site
+function adresseRetour(role) {
+  const retour = new URLSearchParams(location.search).get('retour');
+  if (retour && retour.startsWith('/') && !retour.startsWith('//')) return retour;
+  return accueilDuRole(role);
+}
+
+supabase.auth.onAuthStateChange((evenement) => {
+  if (evenement === 'PASSWORD_RECOVERY') montrer('nouveau');
+});
+if (recuperation) montrer('nouveau');
+
+if (profil && !recuperation) {
+  const zone = document.getElementById('deja-connecte');
+  zone.classList.remove('cache');
+  zone.innerHTML = `<p>Vous êtes connecté en tant que <strong>${esc(profil.prenom)}</strong> (${esc(libelleRole(profil))}).</p>
+    <div class="actions"><a class="btn" href="${adresseRetour(profil.role)}">Continuer</a>
+    <button class="btn btn--secondaire" type="button" id="changer">Changer de compte</button></div>`;
+  zone.querySelector('#changer').addEventListener('click', deconnecter);
+}
+
+// ------------------------------------------------------------ Connexion
+document.getElementById('form-connexion').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = document.getElementById('email').value.trim();
+  const mdp = document.getElementById('mdp').value;
+  if (!email || !mdp) return afficherMessage('Saisissez votre e-mail et votre mot de passe.', 'erreur');
+  const bouton = e.submitter || e.target.querySelector('[type="submit"]');
+  await pendant(bouton, async () => {
+    if (profil) await supabase.auth.signOut();
+    const { error } = await supabase.auth.signInWithPassword({ email, password: mdp });
+    if (error) return afficherErreur(error);
+    profil = await getProfil(true);
+    if (!profil) {
+      return afficherErreur(getErreurProfil() || new Error('Profil introuvable pour ce compte.'));
+    }
+    location.href = adresseRetour(profil.role);
+  }, 'Connexion…');
+});
+
+// --------------------------------------------------- Mot de passe oublié
+document.getElementById('lien-oubli').addEventListener('click', () => {
+  document.getElementById('email-oubli').value = document.getElementById('email').value;
+  montrer('oubli');
+});
+document.getElementById('retour-connexion').addEventListener('click', () => montrer('connexion'));
+
+document.getElementById('form-oubli').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = document.getElementById('email-oubli').value.trim();
+  if (!email) return;
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}/connexion.html` });
+  if (error) return afficherErreur(error);
+  afficherMessage('Si un compte existe pour cet e-mail, un lien vient d’être envoyé.', 'succes', 8000);
+  montrer('connexion');
+});
+
+document.getElementById('form-nouveau').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const mdp = document.getElementById('mdp-nouveau').value;
+  if (mdp.length < 6) return afficherMessage('6 caractères au minimum.', 'erreur');
+  const { error } = await supabase.auth.updateUser({ password: mdp });
+  if (error) return afficherMessage(messageErreur(error), 'erreur');
+  afficherMessage('Mot de passe enregistré.', 'succes');
+  profil = await getProfil(true);
+  location.href = accueilDuRole(profil?.role);
+});
+
+// ------------------------------------------------- Comptes de démonstration
+const blocDemo = document.getElementById('comptes-demo');
+if (!AFFICHER_COMPTES_DEMO) {
+  blocDemo.remove();
+} else {
+  const liste = document.getElementById('liste-demo');
+  liste.innerHTML = COMPTES_DEMO.map(([email, libelle]) =>
+    `<button type="button" class="btn btn--secondaire btn--petit" data-email="${esc(email)}">${esc(libelle)}</button>`).join('');
+  liste.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-email]');
+    if (!b) return;
+    montrer('connexion');
+    document.getElementById('email').value = b.dataset.email;
+    document.getElementById('mdp').value = 'AgriDemo2026';
+    // Un clic suffit : on se connecte directement avec ce compte
+    document.getElementById('form-connexion').requestSubmit();
+  });
+}

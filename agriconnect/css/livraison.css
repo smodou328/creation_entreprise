@@ -1,0 +1,99 @@
+/* =====================================================================
+   AgriConnect — livraison.css                                 (Lot 5)
+   Mes commandes, paiement simulé, missions des livreurs.
+   ===================================================================== */
+
+.commande {
+  border-radius: var(--rayon);
+  background: var(--color-agri-blanc);
+  border: 1px solid var(--color-agri-bordure);
+  box-shadow: 0 2px 8px var(--color-agri-ombre);
+  overflow: hidden;
+}
+.commande + .commande { margin-top: var(--espace-3); }
+.commande > summary {
+  display: flex;
+  gap: var(--espace-3);
+  align-items: center;
+  padding: var(--espace-3) var(--espace-4);
+  cursor: pointer;
+  list-style: none;
+}
+.commande > summary::-webkit-details-marker { display: none; }
+.commande > summary img { width: 56px; height: 42px; border-radius: var(--rayon-petit); object-fit: cover; flex-shrink: 0; }
+.commande__titre { flex: 1; min-width: 0; }
+.commande__titre strong { display: block; font-family: var(--font-titre); font-weight: 600; }
+.commande__titre span { font-size: 13px; color: var(--color-agri-texte-doux); }
+.commande__corps { padding: 0 var(--espace-4) var(--espace-4); border-top: 1px solid var(--color-agri-bordure); }
+.commande__corps > * { margin-top: var(--espace-4); }
+.commande[open] > summary { background: var(--color-agri-vert-tres-pale); }
+
+.devis {
+  padding: var(--espace-4);
+  border-radius: var(--rayon);
+  border: 2px solid var(--color-agri-accent);
+  background: var(--color-agri-accent-pale);
+}
+.devis h3 { display: flex; justify-content: space-between; align-items: center; gap: var(--espace-2); flex-wrap: wrap; }
+
+.mention-simulation {
+  display: flex;
+  gap: var(--espace-2);
+  align-items: flex-start;
+  padding: var(--espace-3);
+  border-radius: var(--rayon-petit);
+  background: var(--color-agri-accent-pale);
+  color: var(--color-agri-accent-fonce);
+  font-size: 14px;
+  font-weight: 500;
+}
+.mention-simulation svg { width: 20px; height: 20px; flex-shrink: 0; }
+
+.tuile__nom { font-family: var(--font-titre); font-weight: 700; font-size: 18px; color: var(--color-agri-texte); }
+
+.succes-paiement {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espace-3);
+  text-align: center;
+}
+.succes-paiement__icone {
+  display: grid;
+  place-items: center;
+  width: 72px; height: 72px;
+  border-radius: 50%;
+  background: var(--color-agri-vert);
+  color: var(--color-agri-blanc);
+}
+.succes-paiement__icone svg { width: 40px; height: 40px; }
+
+/* Missions */
+.mission__trajet {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  gap: 2px var(--espace-2);
+  margin: var(--espace-3) 0;
+  font-size: 15px;
+}
+.mission__trajet svg { width: 20px; height: 20px; color: var(--color-agri-vert-clair); }
+.mission__trajet .trait { width: 2px; height: 16px; margin-left: 9px; background: var(--color-agri-bordure); }
+.mission__gain {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--espace-2);
+  padding: var(--espace-3);
+  border-radius: var(--rayon-petit);
+  background: var(--color-agri-vert-tres-pale);
+}
+.mission__gain strong { font-family: var(--font-titre); font-size: 20px; color: var(--color-agri-vert); }
+.saisie-code {
+  font-family: var(--font-titre);
+  font-size: 28px !important;
+  font-weight: 700;
+  letter-spacing: 10px;
+  text-align: center;
+}
+.etapes-transport { display: flex; flex-wrap: wrap; gap: var(--espace-2); }

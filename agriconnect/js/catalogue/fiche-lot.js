@@ -1,0 +1,115 @@
+// =====================================================================
+// AgriConnect — fiche-lot.js                                    (Lot 4)
+// Fiche d'un lot : photos de vérification, poids, critères, prix,
+// validité, notes du producteur et du point relais.
+// =====================================================================
+
+import { RACINE } from '../commun/chemins.js';
+import { supabase } from '../commun/config.js';
+import { getProfil } from '../commun/auth.js';
+import { afficherLayout } from '../commun/layout.js';
+import { esc, formatFCFA, formatQuantite, formatDate, formatPoids, tempsRestant } from '../commun/format.js';
+import { icone } from '../commun/icones.js';
+import { etatVide, etoiles } from '../commun/ui.js';
+import { nomProduit, imageProduit, CATEGORIES } from '../commun/statuts.js';
+import { urlPhoto } from '../relais/photos.js';
+
+const profil = await getProfil();
+afficherLayout(profil);
+document.getElementById('retour').innerHTML = `${icone('gauche')}Retour au catalogue`;
+
+const zone = document.getElementById('zone-lot');
+const id = new URLSearchParams(location.search).get('id');
+
+const { data: lot } = id
+  ? await supabase.from('v_catalogue').select('*').eq('id', id).maybeSingle()
+  : { data: null };
+
+if (!lot) {
+  etatVide(zone, 'Ce lot n’est plus disponible : il a été vendu, a expiré ou a été retiré.',
+    '<a class="btn" href="${RACINE}catalogue.html">Voir les autres lots</a>');
+} else {
+  const nom = nomProduit(lot.produit);
+  document.title = `${nom} — lot vérifié — AgriConnect`;
+  const unite = lot.unite === 'kg' ? 'kg' : 'sac';
+  const photos = (lot.photos?.length ? lot.photos : [null]).map((p) =>
+    (!p || p.startsWith('/img/produits/')) ? imageProduit(lot.produit) : urlPhoto(p));
+
+  // Points de retrait de la route, pour l'estimation indicative du transport
+  const { data: retraits } = await supabase.from('points').select('id, nom, commune')
+    .eq('type', 'retrait').eq('route_id', lot.route_id).order('nom');
+  let estimation = null;
+  if (retraits?.length) {
+    const { data } = await supabase.rpc('estimer_transport', {
+      p_lot_id: lot.id, p_quantite: 1, p_point_retrait_id: retraits[0].id, p_zone: null
+    });
+    estimation = data;
+  }
+
+  // Bouton « Commander » selon le compte
+  let action;
+  const lienCommande = `${RACINE}commander.html?lot=${encodeURIComponent(lot.id)}`;
+  if (!profil) {
+    action = `<a class="btn btn--accent" href="${RACINE}connexion.html?retour=${encodeURIComponent(lienCommande)}">Commander</a>`;
+  } else if (profil.role === 'client') {
+    action = `<a class="btn btn--accent" href="${lienCommande}">Commander</a>`;
+  } else {
+    action = '<span class="petit texte-doux">Commande réservée aux comptes acheteurs</span>';
+  }
+
+  zone.innerHTML = `
+    <div class="fiche">
+      <div class="galerie">
+        <div class="galerie__principale"><img id="photo-principale" src="${esc(photos[0])}" alt="Photo de vérification : ${esc(nom)}, prise par le point relais" width="800" height="600"></div>
+        ${photos.length > 1 ? `<div class="galerie__miniatures">${photos.map((p, i) =>
+          `<button type="button" data-photo="${esc(p)}" aria-current="${i === 0}" aria-label="Photo ${i + 1}"><img src="${esc(p)}" alt=""></button>`).join('')}</div>` : ''}
+      </div>
+      <div>
+        <div class="fiche__entete section">
+          <span class="badge badge--succes">${icone('verifie')}Lot vérifié le ${formatDate(lot.verifie_le)}</span>
+          <h1>${esc(nom)}</h1>
+          <p class="texte-doux" style="margin:0">${esc(CATEGORIES[lot.categorie] || '')}</p>
+          <p class="prix prix--grand" style="margin:0">${formatFCFA(lot.prix_vente_unitaire)} <span class="petit texte-doux">/ ${unite}</span></p>
+          <p class="ligne-icone">${icone('horloge')}Prix garanti encore ${esc(tempsRestant(lot.valide_jusqu_au))}, jusqu’au ${formatDate(lot.valide_jusqu_au)}</p>
+        </div>
+
+        <div class="carte section">
+          <dl class="details">
+            <dt>Disponible</dt><dd>${formatQuantite(lot.quantite_disponible, lot.unite)}</dd>
+            ${lot.unite === 'sac' ? `<dt>Poids d’un sac</dt><dd>${formatPoids(lot.poids_unitaire_kg)}</dd>` : ''}
+            <dt>Poids pesé du lot</dt><dd>${formatPoids(lot.poids_pese_kg)}</dd>
+            <dt>Point relais</dt><dd>${esc(lot.point_relais_nom)}</dd>
+            <dt>Lieu</dt><dd>${esc(lot.point_relais_commune)}, ${esc(lot.region)}</dd>
+            <dt>Producteur</dt><dd>${esc(lot.producteur_prenom || 'Coopérative')} — ${esc(lot.producteur_village)}</dd>
+          </dl>
+        </div>
+
+        <div class="carte section">
+          <h2>Critères vérifiés</h2>
+          <ul class="criteres">${(lot.criteres || []).map((c) => `<li>${icone('coche')}${esc(c)}</li>`).join('')}</ul>
+        </div>
+
+        <div class="carte section">
+          <h2>Fiabilité</h2>
+          <dl class="details">
+            <dt>Producteur</dt><dd>${etoiles(lot.producteur_note, lot.producteur_nb_notes)}</dd>
+            <dt>Point relais</dt><dd>${etoiles(lot.point_relais_note, lot.point_relais_nb_notes)}</dd>
+          </dl>
+        </div>
+
+        ${estimation ? `<div class="encadre section"><p class="ligne-icone">${icone('camion')}Transport indicatif : à partir de <strong>${formatFCFA(estimation)}</strong> pour 1 ${unite} vers ${esc(retraits[0].nom)}. Le prix définitif arrive avec le devis.</p></div>` : ''}
+
+        <div class="barre-commande">
+          <div><strong class="prix">${formatFCFA(lot.prix_vente_unitaire)}</strong> <span class="petit texte-doux">/ ${unite}</span></div>
+          ${action}
+        </div>
+      </div>
+    </div>`;
+
+  zone.querySelector('.galerie__miniatures')?.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-photo]');
+    if (!b) return;
+    document.getElementById('photo-principale').src = b.dataset.photo;
+    zone.querySelectorAll('.galerie__miniatures button').forEach((x) => x.setAttribute('aria-current', String(x === b)));
+  });
+}

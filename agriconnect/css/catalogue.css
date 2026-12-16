@@ -1,0 +1,260 @@
+/* =====================================================================
+   AgriConnect — catalogue.css                                 (Lot 4)
+   Accueil, catalogue, fiche lot, commande.
+   ===================================================================== */
+
+/* -------------------------------------------------------------- Accueil */
+.hero {
+  position: relative;
+  overflow: hidden;
+  margin: calc(-1 * var(--espace-4)) calc(-1 * var(--marge-page)) var(--espace-6);
+  padding: var(--espace-6) var(--marge-page) var(--espace-7);
+  background: linear-gradient(160deg, var(--color-agri-vert) 0%, var(--color-agri-vert-clair) 100%);
+  color: var(--color-agri-blanc);
+}
+.hero::after {
+  content: "";
+  position: absolute;
+  right: -80px; bottom: -120px;
+  width: 320px; height: 320px;
+  border-radius: 50%;
+  border: 28px solid var(--color-agri-accent);
+  opacity: 0.25;
+}
+.hero__contenu { position: relative; z-index: 1; width: 100%; margin: 0; }
+.hero h1 { color: var(--color-agri-blanc); font-size: clamp(24px, 5vw, 42px); margin-bottom: var(--espace-3); }
+.hero h1 em { font-style: normal; color: var(--color-agri-accent); }
+.hero p { font-size: 17px; max-width: 44em; opacity: 0.95; }
+.hero .actions { margin-top: var(--espace-5); }
+.hero .btn--secondaire { background: transparent; color: var(--color-agri-blanc); border-color: var(--color-agri-blanc); }
+.hero .btn--secondaire:hover { background: var(--color-agri-blanc-voile); color: var(--color-agri-blanc); }
+.hero__recherche {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-2);
+  margin-top: var(--espace-5);
+  max-width: 580px;
+}
+.hero__recherche input { border-color: transparent; flex: 1 1 200px; min-width: 0; }
+.hero__recherche button { flex: 0 0 auto; }
+@media (max-width: 440px) {
+  .hero__recherche button { width: 100%; }
+}
+
+.etapes {
+  display: grid;
+  gap: var(--espace-3);
+  counter-reset: etape;
+  margin: 0; padding: 0; list-style: none;
+}
+.etapes li {
+  display: flex;
+  gap: var(--espace-3);
+  align-items: flex-start;
+  padding: var(--espace-4);
+  border-radius: var(--rayon);
+  background: var(--color-agri-blanc);
+  border: 1px solid var(--color-agri-bordure);
+}
+.etapes__icone {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 48px; height: 48px;
+  border-radius: 50%;
+  background: var(--color-agri-vert-pale);
+  color: var(--color-agri-vert);
+}
+.etapes__icone svg { width: 26px; height: 26px; }
+.etapes h3 { margin: 0 0 2px; }
+.etapes h3::before {
+  counter-increment: etape;
+  content: counter(etape) ". ";
+  color: var(--color-agri-vert-clair);
+}
+.etapes p { margin: 0; color: var(--color-agri-texte-doux); font-size: 15px; }
+
+.publics { display: grid; gap: var(--espace-4); }
+.public {
+  padding: var(--espace-5);
+  border-radius: var(--rayon);
+  color: var(--color-agri-blanc);
+  background: var(--color-agri-vert);
+}
+.public--acheteurs { background: var(--color-agri-accent); color: var(--color-agri-texte); }
+.public h2 { color: inherit; display: flex; align-items: center; gap: var(--espace-2); }
+.public h2 svg { width: 28px; height: 28px; }
+.public ul { margin: 0 0 var(--espace-4); padding-left: 20px; }
+.public li { margin-bottom: 4px; }
+.public .btn { background: var(--color-agri-blanc); color: var(--color-agri-vert); }
+.public--acheteurs .btn { background: var(--color-agri-texte); color: var(--color-agri-blanc); }
+
+.atouts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--espace-3); }
+.atout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espace-2);
+  padding: var(--espace-4) var(--espace-3);
+  border-radius: var(--rayon);
+  background: var(--color-agri-blanc);
+  border: 1px solid var(--color-agri-bordure);
+  text-align: center;
+  font-weight: 500;
+  font-size: 15px;
+}
+.atout svg { width: 32px; height: 32px; color: var(--color-agri-vert); }
+.atout small { font-weight: 400; color: var(--color-agri-texte-doux); }
+
+.bande-cta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espace-3);
+  padding: var(--espace-5);
+  border-radius: var(--rayon);
+  background: var(--color-agri-vert-pale);
+  text-align: center;
+}
+.bande-cta p { margin: 0; font-style: italic; color: var(--color-agri-texte-doux); }
+
+/* ----------------------------------------------------------- Carte de lot */
+.carte-lot {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--rayon);
+  background: var(--color-agri-blanc);
+  border: 1px solid var(--color-agri-bordure);
+  box-shadow: 0 2px 8px var(--color-agri-ombre);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.carte-lot:hover { transform: translateY(-2px); box-shadow: 0 8px 20px var(--color-agri-ombre); }
+.carte-lot a { color: inherit; text-decoration: none; display: flex; flex-direction: column; height: 100%; }
+.carte-lot__image { position: relative; aspect-ratio: 4 / 3; background: var(--color-agri-vert-pale); }
+.carte-lot__image img { width: 100%; height: 100%; object-fit: cover; }
+.carte-lot__image .badge { position: absolute; top: var(--espace-2); left: var(--espace-2); background: var(--color-agri-blanc); }
+.carte-lot__corps { display: flex; flex-direction: column; gap: 4px; padding: var(--espace-3) var(--espace-4) var(--espace-4); }
+.carte-lot__corps h3 { margin: 0; font-size: 18px; }
+.carte-lot__corps p { margin: 0; }
+.carte-lot__prix { font-family: var(--font-titre); font-weight: 700; font-size: 20px; color: var(--color-agri-vert); }
+.carte-lot__prix span { font-family: var(--font-texte); font-weight: 400; font-size: 14px; color: var(--color-agri-texte-doux); }
+.ligne-icone { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--color-agri-texte-doux); }
+.ligne-icone svg { width: 16px; height: 16px; flex-shrink: 0; color: var(--color-agri-vert-clair); }
+
+/* ------------------------------------------------------------ Catalogue */
+.recherche {
+  position: relative;
+  margin-bottom: var(--espace-3);
+}
+.recherche svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px; color: var(--color-agri-texte-doux); }
+.recherche input { padding-left: 44px; }
+
+.filtres {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--espace-3);
+  margin-bottom: var(--espace-3);
+}
+@media (min-width: 400px) {
+  .filtres { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.filtres .champ { min-width: 0; }
+.filtres .champ label { font-size: 13px; }
+.barre-resultats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-3);
+  margin-bottom: var(--espace-4);
+  font-size: 15px;
+  color: var(--color-agri-texte-doux);
+}
+.barre-resultats select { width: auto; min-height: 44px; }
+.pastilles-produits {
+  display: flex;
+  gap: var(--espace-2);
+  overflow-x: auto;
+  padding-bottom: var(--espace-2);
+  margin-bottom: var(--espace-3);
+  scrollbar-width: none;
+}
+.pastilles-produits button {
+  flex-shrink: 0;
+  min-height: 40px;
+  padding: 0 var(--espace-4);
+  border: 1.5px solid var(--color-agri-bordure);
+  border-radius: var(--rayon-rond);
+  background: var(--color-agri-blanc);
+  color: var(--color-agri-texte);
+  font-weight: 500;
+  cursor: pointer;
+}
+.pastilles-produits button[aria-pressed="true"] { background: var(--color-agri-vert); border-color: var(--color-agri-vert); color: var(--color-agri-blanc); }
+
+/* ------------------------------------------------------------- Fiche lot */
+.fiche { display: grid; gap: var(--espace-5); }
+.galerie__principale {
+  aspect-ratio: 4 / 3;
+  border-radius: var(--rayon);
+  overflow: hidden;
+  background: var(--color-agri-vert-pale);
+}
+.galerie__principale img { width: 100%; height: 100%; object-fit: cover; }
+.galerie__miniatures { display: flex; gap: var(--espace-2); margin-top: var(--espace-2); }
+.galerie__miniatures button {
+  width: 64px; height: 48px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: var(--rayon-petit);
+  overflow: hidden;
+  cursor: pointer;
+  background: none;
+}
+.galerie__miniatures button[aria-current="true"] { border-color: var(--color-agri-vert); }
+.galerie__miniatures img { width: 100%; height: 100%; object-fit: cover; }
+
+.fiche__entete { display: flex; flex-direction: column; gap: var(--espace-2); }
+.fiche__entete h1 { margin: 0; }
+.criteres { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.criteres li { display: flex; align-items: center; gap: var(--espace-2); }
+.criteres svg { width: 20px; height: 20px; color: var(--color-agri-vert-clair); flex-shrink: 0; }
+
+.barre-commande {
+  position: sticky;
+  bottom: calc(var(--hauteur-nav) + var(--espace-2));
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-3);
+  padding: var(--espace-3) var(--espace-4);
+  border-radius: var(--rayon);
+  background: var(--color-agri-blanc);
+  border: 1px solid var(--color-agri-bordure);
+  box-shadow: 0 6px 20px var(--color-agri-ombre);
+}
+
+/* ------------------------------------------------------------ Commande */
+.resume-lot { display: flex; gap: var(--espace-3); align-items: center; }
+.resume-lot img { width: 72px; height: 54px; object-fit: cover; border-radius: var(--rayon-petit); }
+.resume-lot h2 { margin: 0; font-size: 17px; }
+.resume-lot p { margin: 0; }
+
+@media (min-width: 640px) {
+  .hero { padding: var(--espace-7) var(--marge-page); }
+  .etapes { grid-template-columns: 1fr 1fr; }
+  .publics { grid-template-columns: 1fr 1fr; }
+  .atouts { grid-template-columns: repeat(4, 1fr); }
+  .filtres { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .bande-cta { flex-direction: row; justify-content: space-between; text-align: left; }
+}
+@media (min-width: 900px) {
+  .hero { margin: calc(-1 * var(--espace-5)) calc(-1 * var(--marge-page)) var(--espace-6); }
+  .etapes { grid-template-columns: repeat(4, 1fr); }
+  .etapes li { flex-direction: column; }
+  .fiche { grid-template-columns: 1.1fr 1fr; align-items: start; }
+  .barre-commande { bottom: var(--espace-4); }
+}
