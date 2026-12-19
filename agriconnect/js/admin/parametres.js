@@ -9,7 +9,7 @@ import { supabase } from '../commun/config.js';
 import { exigerRole } from '../commun/auth.js';
 import { afficherLayout } from '../commun/layout.js';
 import { esc, formatFCFA, formatNombre } from '../commun/format.js';
-import { etatVide, afficherErreur, afficherMessage, confirmer, pendant } from '../commun/ui.js';
+import { etatVide, afficherErreur, afficherMessage, confirmer, ouvrirFenetre, pendant } from '../commun/ui.js';
 
 const profil = await exigerRole(['admin']);
 afficherLayout(profil);
@@ -144,9 +144,13 @@ function dessinerPoints() {
   const zone = document.getElementById('zone-points');
   if (!d.points.length) etatVide(zone, 'Aucun point.');
   else {
-    zone.innerHTML = `<div class="tableau-conteneur"><table><thead><tr><th>Point</th><th>Type</th><th>Lieu</th><th>Route</th><th>Horaires</th></tr></thead><tbody>
+    zone.innerHTML = `<div class="tableau-conteneur"><table><thead><tr><th>Point</th><th>Type</th><th>Lieu</th><th>Route</th><th>Horaires</th><th></th></tr></thead><tbody>
       ${d.points.map((p) => `<tr><td>${esc(p.nom)}</td><td>${p.type === 'relais' ? '<span class="badge badge--succes">Relais</span>' : '<span class="badge badge--info">Retrait</span>'}</td>
-        <td>${esc(p.commune)}, ${esc(p.region)}</td><td>${esc(nomRoute(p.route_id))}</td><td>${esc(p.horaires || '—')}</td></tr>`).join('')}
+        <td>${esc(p.commune)}, ${esc(p.region)}</td><td>${esc(nomRoute(p.route_id))}</td><td>${esc(p.horaires || '—')}</td>
+        <td><div class="cellule-actions">
+          <button class="btn btn--secondaire btn--petit" type="button" data-action="modifier-point" data-id="${p.id}">Modifier</button>
+          <button class="btn btn--danger btn--petit" type="button" data-action="supprimer-point" data-id="${p.id}">Supprimer</button>
+        </div></td></tr>`).join('')}
     </tbody></table></div><p class="petit texte-doux">Les points relais se créent à l’inscription de leur responsable.</p>`;
   }
   document.getElementById('ajout-point').innerHTML = `
@@ -179,11 +183,70 @@ function dessinerPoints() {
 }
 
 // ---------------------------------------------------------------- Routes
+document.getElementById('zone-points').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-action]');
+  if (!b) return;
+  const p = d.points.find((x) => x.id === b.dataset.id);
+  if (!p) return;
+
+  if (b.dataset.action === 'modifier-point') {
+    const { element, fermer } = ouvrirFenetre(`
+      <h2>Modifier le point ${p.type === 'relais' ? 'relais' : 'de retrait'}</h2>
+      <form class="formulaire" novalidate>
+        <div class="champ"><label for="mp-nom">Nom</label><input id="mp-nom" type="text" value="${esc(p.nom)}" required></div>
+        <div class="ligne-champs">
+          <div class="champ"><label for="mp-commune">Commune</label><input id="mp-commune" type="text" value="${esc(p.commune)}" required></div>
+          <div class="champ"><label for="mp-region">Région</label><input id="mp-region" type="text" value="${esc(p.region)}" required></div>
+        </div>
+        <div class="ligne-champs">
+          <div class="champ"><label for="mp-route">Route</label>
+            <select id="mp-route"><option value="">— Aucune —</option>${d.routes.map((r) => `<option value="${r.id}" ${r.id === p.route_id ? 'selected' : ''}>${esc(r.nom)}</option>`).join('')}</select></div>
+          <div class="champ"><label for="mp-horaires">Horaires</label><input id="mp-horaires" type="text" value="${esc(p.horaires || '')}" placeholder="Lun–Sam, 7 h – 19 h"></div>
+        </div>
+        <div class="actions actions--colonne">
+          <button class="btn" type="submit">Enregistrer</button>
+          <button class="btn btn--texte" type="button" data-fermer>Annuler</button>
+        </div>
+      </form>`);
+    element.querySelector('form').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const nom = element.querySelector('#mp-nom').value.trim();
+      const commune = element.querySelector('#mp-commune').value.trim();
+      const region = element.querySelector('#mp-region').value.trim();
+      const route_id = element.querySelector('#mp-route').value || null;
+      const horaires = element.querySelector('#mp-horaires').value.trim();
+      if (!nom || !commune || !region) return afficherMessage('Complétez le nom, la commune et la région.', 'erreur');
+      await pendant(ev.submitter, async () => {
+        const { error } = await supabase.from('points').update({ nom, commune, region, route_id, horaires }).eq('id', p.id);
+        if (error) return afficherErreur(error);
+        fermer();
+        afficherMessage('Point mis à jour.', 'succes');
+        charger();
+      }, 'Enregistrement…');
+    });
+  }
+
+  if (b.dataset.action === 'supprimer-point') {
+    if (!await confirmer(`Le point « ${p.nom} » sera supprimé s’il n’est lié à aucune commande, aucun lot et aucun producteur.`,
+      { titre: 'Supprimer ce point ?', oui: 'Supprimer', danger: true })) return;
+    await pendant(b, async () => {
+      const { error } = await supabase.rpc('supprimer_point', { p_point_id: p.id });
+      if (error) return afficherErreur(error);
+      afficherMessage('Point supprimé.', 'succes');
+      charger();
+    }, 'Suppression…');
+  }
+});
+
 function dessinerRoutes() {
   const zone = document.getElementById('zone-routes');
-  zone.innerHTML = `<div class="tableau-conteneur"><table><thead><tr><th>Route</th><th>Départ</th><th>Arrivée</th><th>Active</th></tr></thead><tbody>
+  zone.innerHTML = `<div class="tableau-conteneur"><table><thead><tr><th>Route</th><th>Départ</th><th>Arrivée</th><th>Active</th><th></th></tr></thead><tbody>
     ${d.routes.map((r) => `<tr><td>${esc(r.nom)}</td><td>${esc(r.region_depart)}</td><td>${esc(r.ville_arrivee)}</td>
-      <td><label class="case" style="min-height:40px"><input type="checkbox" data-route="${r.id}" ${r.active ? 'checked' : ''}><span>${r.active ? 'Oui' : 'Non'}</span></label></td></tr>`).join('')}
+      <td><label class="case" style="min-height:40px"><input type="checkbox" data-route="${r.id}" ${r.active ? 'checked' : ''}><span>${r.active ? 'Oui' : 'Non'}</span></label></td>
+      <td><div class="cellule-actions">
+        <button class="btn btn--secondaire btn--petit" type="button" data-action="modifier-route" data-id="${r.id}">Modifier</button>
+        <button class="btn btn--danger btn--petit" type="button" data-action="supprimer-route" data-id="${r.id}">Supprimer</button>
+      </div></td></tr>`).join('')}
   </tbody></table></div>
   <form class="formulaire carte" id="form-route" style="margin-top:12px" novalidate>
     <h3>Ajouter une route</h3>
@@ -194,6 +257,56 @@ function dessinerRoutes() {
     <button class="btn" type="submit">Ajouter</button>
   </form>`;
 }
+
+document.getElementById('zone-routes').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-action]');
+  if (!b) return;
+  const r = d.routes.find((x) => x.id === b.dataset.id);
+  if (!r) return;
+
+  if (b.dataset.action === 'modifier-route') {
+    const { element, fermer } = ouvrirFenetre(`
+      <h2>Modifier la route</h2>
+      <form class="formulaire" novalidate>
+        <div class="champ"><label for="mr-nom">Nom de la route</label><input id="mr-nom" type="text" value="${esc(r.nom)}" required></div>
+        <div class="ligne-champs">
+          <div class="champ"><label for="mr-depart">Zone de départ</label><input id="mr-depart" type="text" value="${esc(r.region_depart)}" required></div>
+          <div class="champ"><label for="mr-arrivee">Ville d’arrivée</label><input id="mr-arrivee" type="text" value="${esc(r.ville_arrivee)}" required></div>
+        </div>
+        <label class="case"><input type="checkbox" id="mr-active" ${r.active ? 'checked' : ''}><span>Route active</span></label>
+        <div class="actions actions--colonne">
+          <button class="btn" type="submit">Enregistrer</button>
+          <button class="btn btn--texte" type="button" data-fermer>Annuler</button>
+        </div>
+      </form>`);
+    element.querySelector('form').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const nom = element.querySelector('#mr-nom').value.trim();
+      const region_depart = element.querySelector('#mr-depart').value.trim();
+      const ville_arrivee = element.querySelector('#mr-arrivee').value.trim();
+      const active = element.querySelector('#mr-active').checked;
+      if (!nom || !region_depart || !ville_arrivee) return afficherMessage('Complétez le nom, le départ et l’arrivée.', 'erreur');
+      await pendant(ev.submitter, async () => {
+        const { error } = await supabase.from('routes').update({ nom, region_depart, ville_arrivee, active }).eq('id', r.id);
+        if (error) return afficherErreur(error);
+        fermer();
+        afficherMessage('Route mise à jour.', 'succes');
+        charger();
+      }, 'Enregistrement…');
+    });
+  }
+
+  if (b.dataset.action === 'supprimer-route') {
+    if (!await confirmer(`La route « ${r.nom} » sera supprimée si aucun point, tarif ni livreur n’y est rattaché. Sinon, désactivez-la plutôt.`,
+      { titre: 'Supprimer cette route ?', oui: 'Supprimer', danger: true })) return;
+    await pendant(b, async () => {
+      const { error } = await supabase.rpc('supprimer_route', { p_route_id: r.id });
+      if (error) return afficherErreur(error);
+      afficherMessage('Route supprimée.', 'succes');
+      charger();
+    }, 'Suppression…');
+  }
+});
 
 document.getElementById('zone-routes').addEventListener('change', async (e) => {
   const c = e.target.closest('[data-route]');

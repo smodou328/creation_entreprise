@@ -96,7 +96,10 @@ function ongletAFaire() {
       <article class="carte tache">
         <div class="tache__haut"><h3>${esc(nomProduit(l.produit))} · ${formatQuantite(l.quantite_declaree, l.unite)}</h3>${badge(STATUTS_LOT, l.statut)}</div>
         <p class="petit texte-doux" style="margin:0">${esc(nomProducteur(l.producteur_id))} · déclaré le ${formatDateHeure(l.created_at)}</p>
-        <a class="btn" href="${RACINE}relais/verifier.html?id=${encodeURIComponent(l.id)}">${icone('balance')}Vérifier (photo, pesée)</a>
+        <div class="actions">
+          <a class="btn" href="${RACINE}relais/verifier.html?id=${encodeURIComponent(l.id)}">${icone('balance')}Vérifier (photo, pesée)</a>
+          <button class="btn btn--texte btn--petit" type="button" data-action="retirer-lot" data-id="${l.id}">Annuler</button>
+        </div>
       </article>`).join('')}</div></section>`;
   }
   if (bons.length) {
@@ -133,7 +136,7 @@ function ongletDeclarer() {
   const qualifies = donnees.producteurs.filter((p) => p.qualifie && p.statut === 'actif');
   if (!qualifies.length) {
     return etatVide(zone, 'Aucun producteur qualifié sur votre point. Ajoutez un producteur, puis attendez sa qualification par AgriConnect.',
-      '<a class="btn" href="${RACINE}relais/producteurs.html">Mes producteurs</a>', 'partenaires');
+      `<a class="btn" href="${RACINE}relais/producteurs.html">Mes producteurs</a>`, 'partenaires');
   }
   const choisi = params.get('declarer');
   zone.innerHTML = `
@@ -180,17 +183,33 @@ function ongletDeclarer() {
 }
 
 // ------------------------------------------------------------------ Lots
+function actionsLot(l) {
+  const btns = [];
+  const estExpire = l.valide_jusqu_au && new Date(l.valide_jusqu_au) <= new Date();
+  if (['disponible', 'epuise'].includes(l.statut) && !estExpire) {
+    btns.push(`<button class="btn btn--secondaire btn--petit" type="button" data-action="modifier-lot" data-id="${l.id}">Modifier</button>`);
+    btns.push(`<button class="btn btn--danger btn--petit" type="button" data-action="retirer-lot" data-id="${l.id}">Retirer</button>`);
+  } else if ((['expire', 'retire'].includes(l.statut) || (['disponible', 'epuise'].includes(l.statut) && estExpire)) && l.verifie_le) {
+    btns.push(`<button class="btn btn--petit" type="button" data-action="renouveler-lot" data-id="${l.id}">Renouveler</button>`);
+    if (['disponible', 'epuise'].includes(l.statut)) {
+      btns.push(`<button class="btn btn--danger btn--petit" type="button" data-action="retirer-lot" data-id="${l.id}">Retirer</button>`);
+    }
+  }
+  return btns.length ? `<div class="cellule-actions">${btns.join('')}</div>` : '';
+}
+
 function ongletLots() {
   const lots = donnees.lots.filter((l) => l.statut !== 'declare');
   if (!lots.length) return etatVide(zone, 'Aucun lot vérifié pour le moment.');
   zone.innerHTML = `<div class="tableau-conteneur"><table>
-    <thead><tr><th>Produit</th><th>Producteur</th><th class="nombre">Disponible</th><th class="nombre">Réservé</th><th class="nombre">Prix de vente</th><th>Validité</th><th>Statut</th></tr></thead>
+    <thead><tr><th>Produit</th><th>Producteur</th><th class="nombre">Disponible</th><th class="nombre">Réservé</th><th class="nombre">Prix de vente</th><th>Validité</th><th>Statut</th><th></th></tr></thead>
     <tbody>${lots.map((l) => `<tr>
       <td>${esc(nomProduit(l.produit))}</td><td>${esc(nomProducteur(l.producteur_id))}</td>
       <td class="nombre">${formatQuantite(l.quantite_disponible, l.unite)}</td><td class="nombre">${formatQuantite(l.quantite_reservee, l.unite)}</td>
       <td class="nombre">${l.prix_vente_unitaire ? formatFCFA(l.prix_vente_unitaire) : '—'}</td>
       <td>${l.valide_jusqu_au ? `${formatDate(l.valide_jusqu_au)} (${tempsRestant(l.valide_jusqu_au)})` : '—'}</td>
-      <td>${badge(STATUTS_LOT, l.statut)}${l.motif_refus ? `<br><span class="petit texte-doux">${esc(l.motif_refus)}</span>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
+      <td>${badge(STATUTS_LOT, l.statut)}${l.motif_refus ? `<br><span class="petit texte-doux">${esc(l.motif_refus)}</span>` : ''}</td>
+      <td>${actionsLot(l)}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
 // ------------------------------------------------------------ Historique
@@ -235,7 +254,59 @@ zone.addEventListener('click', async (e) => {
   }
 
   if (b.dataset.action === 'controler') ouvrirControle(bon);
+
+  if (b.dataset.action === 'modifier-lot' || b.dataset.action === 'renouveler-lot') {
+    const lot = donnees.lots.find((x) => x.id === b.dataset.id);
+    if (lot) ouvrirModifLot(lot, b.dataset.action === 'renouveler-lot');
+  }
+
+  if (b.dataset.action === 'retirer-lot') {
+    const lot = donnees.lots.find((x) => x.id === b.dataset.id);
+    if (!lot) return;
+    const estDeclare = lot.statut === 'declare';
+    if (!await confirmer(estDeclare
+      ? 'Cette déclaration en attente sera annulée.'
+      : 'Le lot disparaîtra immédiatement du catalogue (les commandes déjà réservées restent honorées).',
+      { titre: estDeclare ? 'Annuler la déclaration ?' : 'Retirer ce lot du catalogue ?', oui: estDeclare ? 'Annuler la déclaration' : 'Retirer le lot', danger: true })) return;
+    const { error } = await supabase.rpc('retirer_lot', { p_lot_id: lot.id, p_motif: estDeclare ? 'Déclaration annulée par le point relais' : 'Retiré par le point relais' });
+    if (error) return afficherErreur(error);
+    afficherMessage(estDeclare ? 'Déclaration annulée.' : 'Lot retiré du catalogue.', 'succes');
+    charger();
+  }
 });
+
+function ouvrirModifLot(lot, forcerRenouveler = false) {
+  const unite = lot.unite === 'kg' ? 'kg' : 'sacs';
+  const qteInit = lot.quantite_disponible || lot.quantite_declaree || 1;
+  const { element, fermer } = ouvrirFenetre(`
+    <h2>${forcerRenouveler ? 'Renouveler le lot' : 'Modifier le lot'}</h2>
+    <p class="petit texte-doux">${esc(nomProduit(lot.produit))} · ${esc(nomProducteur(lot.producteur_id))}</p>
+    <form class="formulaire" novalidate>
+      <div class="champ"><label for="qte-lot">Quantité disponible (${unite})</label>
+        <input id="qte-lot" type="number" min="${forcerRenouveler ? 1 : 0}" step="1" inputmode="numeric" value="${qteInit}" required></div>
+      ${forcerRenouveler ? '<p class="encadre petit">La validité du lot sera prolongée à compter d’aujourd’hui et le lot réapparaîtra au catalogue.</p>'
+        : '<label class="case"><input type="checkbox" id="renouveler-lot"><span>Prolonger la durée de validité à partir d’aujourd’hui</span></label>'}
+      <div class="actions actions--colonne">
+        <button class="btn" type="submit">${forcerRenouveler ? 'Renouveler et publier' : 'Enregistrer'}</button>
+        <button class="btn btn--texte" type="button" data-fermer>Annuler</button>
+      </div>
+    </form>`);
+  element.querySelector('form').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const qte = Number(element.querySelector('#qte-lot').value);
+    const renouveler = forcerRenouveler || !!element.querySelector('#renouveler-lot')?.checked;
+    if (!Number.isInteger(qte) || qte < (renouveler ? 1 : 0)) {
+      return afficherMessage(renouveler ? 'Indiquez une quantité supérieure à 0.' : 'La quantité doit être un entier positif ou nul.', 'erreur');
+    }
+    await pendant(ev.submitter, async () => {
+      const { error } = await supabase.rpc('modifier_lot', { p_lot_id: lot.id, p_quantite_disponible: qte, p_renouveler: renouveler });
+      if (error) return afficherErreur(error);
+      fermer();
+      afficherMessage(renouveler ? 'Lot renouvelé et publié au catalogue.' : 'Lot mis à jour.', 'succes');
+      charger();
+    }, 'Enregistrement…');
+  });
+}
 
 // Contrôle à l'enlèvement : poids, conformité, photos, droit de refus
 function ouvrirControle(bon) {

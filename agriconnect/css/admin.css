@@ -41,6 +41,9 @@
 
 .lignes-admin .carte { display: grid; gap: var(--espace-2); }
 
+.montant--entree { color: var(--color-agri-vert); font-weight: 600; white-space: nowrap; }
+.montant--sortie { color: var(--color-agri-texte-doux); white-space: nowrap; }
+
 @media (min-width: 900px) {
   .graphiques { grid-template-columns: 1.4fr 1fr; }
 }

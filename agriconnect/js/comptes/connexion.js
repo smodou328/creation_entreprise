@@ -4,7 +4,7 @@
 // =====================================================================
 
 import { supabase } from '../commun/config.js';
-import { getProfil, getErreurProfil, accueilDuRole, deconnecter } from '../commun/auth.js';
+import { getProfil, getErreurProfil, accueilDuRole } from '../commun/auth.js';
 import { afficherLayout, libelleRole } from '../commun/layout.js';
 import { esc } from '../commun/format.js';
 import { afficherMessage, afficherErreur, messageErreur, pendant } from '../commun/ui.js';
@@ -12,11 +12,11 @@ import { afficherMessage, afficherErreur, messageErreur, pendant } from '../comm
 // Mettre à false pour masquer les comptes de démonstration
 const AFFICHER_COMPTES_DEMO = true;
 const COMPTES_DEMO = [
-  ['fatou@demo.agriconnect.sn', 'Fatou — cliente banabana'],
-  ['modou@demo.agriconnect.sn', 'Modou — point relais de Mboro'],
-  ['cheikh@demo.agriconnect.sn', 'Cheikh — livreur'],
-  ['awa@demo.agriconnect.sn', 'Awa — productrice'],
-  ['admin@demo.agriconnect.sn', 'Administrateur AgriConnect']
+  ['fatou@demo.agriconnect.sn', 'Fatou', 'Cliente banabana'],
+  ['modou@demo.agriconnect.sn', 'Modou', 'Point relais · Mboro'],
+  ['cheikh@demo.agriconnect.sn', 'Cheikh', 'Livreur'],
+  ['awa@demo.agriconnect.sn', 'Awa', 'Productrice'],
+  ['admin@demo.agriconnect.sn', 'Admin', 'Administrateur']
 ];
 
 const blocs = {
@@ -44,22 +44,26 @@ supabase.auth.onAuthStateChange((evenement) => {
 });
 if (recuperation) montrer('nouveau');
 
+if (new URLSearchParams(location.search).get('suspendu')) {
+  afficherMessage('Ce compte est suspendu ou fermé. Contactez AgriConnect.', 'erreur', 8000);
+}
 if (profil && !recuperation) {
   const zone = document.getElementById('deja-connecte');
   zone.classList.remove('cache');
   zone.innerHTML = `<p>Vous êtes connecté en tant que <strong>${esc(profil.prenom)}</strong> (${esc(libelleRole(profil))}).</p>
     <div class="actions"><a class="btn" href="${adresseRetour(profil.role)}">Continuer</a>
     <button class="btn btn--secondaire" type="button" id="changer">Changer de compte</button></div>`;
-  zone.querySelector('#changer').addEventListener('click', deconnecter);
+  zone.querySelector('#changer').addEventListener('click', async () => {
+    await supabase.auth.signOut();
+    profil = null;
+    zone.classList.add('cache');
+    afficherLayout(null);
+    afficherMessage('Déconnecté : choisissez un compte ci-dessous.', 'info');
+  });
 }
 
-// ------------------------------------------------------------ Connexion
-document.getElementById('form-connexion').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const email = document.getElementById('email').value.trim();
-  const mdp = document.getElementById('mdp').value;
+async function connecterAvec(email, mdp, bouton) {
   if (!email || !mdp) return afficherMessage('Saisissez votre e-mail et votre mot de passe.', 'erreur');
-  const bouton = e.submitter || e.target.querySelector('[type="submit"]');
   await pendant(bouton, async () => {
     if (profil) await supabase.auth.signOut();
     const { error } = await supabase.auth.signInWithPassword({ email, password: mdp });
@@ -68,8 +72,22 @@ document.getElementById('form-connexion').addEventListener('submit', async (e) =
     if (!profil) {
       return afficherErreur(getErreurProfil() || new Error('Profil introuvable pour ce compte.'));
     }
+    if (profil.statut === 'suspendu') {
+      await supabase.auth.signOut();
+      profil = null;
+      return afficherMessage('Ce compte est suspendu ou fermé. Contactez AgriConnect.', 'erreur', 8000);
+    }
     location.href = adresseRetour(profil.role);
   }, 'Connexion…');
+}
+
+// ------------------------------------------------------------ Connexion
+document.getElementById('form-connexion').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = document.getElementById('email').value.trim();
+  const mdp = document.getElementById('mdp').value;
+  const bouton = e.submitter || e.target.querySelector('[type="submit"]');
+  await connecterAvec(email, mdp, bouton);
 });
 
 // --------------------------------------------------- Mot de passe oublié
@@ -106,15 +124,16 @@ if (!AFFICHER_COMPTES_DEMO) {
   blocDemo.remove();
 } else {
   const liste = document.getElementById('liste-demo');
-  liste.innerHTML = COMPTES_DEMO.map(([email, libelle]) =>
-    `<button type="button" class="btn btn--secondaire btn--petit" data-email="${esc(email)}">${esc(libelle)}</button>`).join('');
+  liste.innerHTML = COMPTES_DEMO.map(([email, nom, role]) =>
+    `<button type="button" class="btn btn--secondaire btn-demo" data-email="${esc(email)}">
+      <strong>${esc(nom)}</strong><small>${esc(role)}</small>
+    </button>`).join('');
   liste.addEventListener('click', (e) => {
     const b = e.target.closest('[data-email]');
     if (!b) return;
     montrer('connexion');
     document.getElementById('email').value = b.dataset.email;
     document.getElementById('mdp').value = 'AgriDemo2026';
-    // Un clic suffit : on se connecte directement avec ce compte
-    document.getElementById('form-connexion').requestSubmit();
+    connecterAvec(b.dataset.email, 'AgriDemo2026', b);
   });
 }

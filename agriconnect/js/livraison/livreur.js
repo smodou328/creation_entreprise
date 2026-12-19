@@ -91,12 +91,15 @@ function carte(m) {
   } else if (m.statut === 'payee') {
     suite = `<p class="encadre petit">Commande payée. Rendez-vous au point relais <strong>${esc(m.enlevement_nom)}</strong> : il contrôle la marchandise (poids, photos) avant de vous la remettre.<br>Bon d’achat : ${badge(STATUTS_BON, m.bon_statut)}</p>`;
   } else if (m.statut === 'en_transport') {
+    const bloque = (m.code_essais || 0) >= 5;
     suite = `
       <p class="petit">Client : <strong>${esc(m.client_prenom)}</strong>${m.client_telephone ? ` · <a href="tel:+${esc(m.client_telephone)}">${esc(formatTelephone(m.client_telephone))}</a>` : ''}</p>
       <div class="champ"><span class="libelle">Mettre à jour le suivi</span>
         <div class="etapes-transport">${ETAPES_TRANSPORT.map((etape, i) => `<button class="btn btn--secondaire btn--petit" type="button" data-action="suivi" data-id="${m.id}" data-etape="${i}">${esc(etape)}</button>`).join('')}</div></div>
+      ${bloque ? '<p class="encadre encadre--erreur petit">Code bloqué après 5 essais erronés : demandez à AgriConnect de le débloquer.</p>'
+        : m.code_essais > 0 ? `<p class="petit texte-doux">Essais de code restants : ${5 - m.code_essais} / 5</p>` : ''}
       <div class="actions">
-        <button class="btn" type="button" data-action="livrer" data-id="${m.id}">${icone('cadenas')}Confirmer la livraison</button>
+        <button class="btn" type="button" data-action="livrer" data-id="${m.id}" ${bloque ? 'disabled' : ''}>${icone('cadenas')}Confirmer la livraison</button>
         <button class="btn btn--secondaire" type="button" data-action="absent" data-id="${m.id}">Client absent</button>
       </div>`;
   }

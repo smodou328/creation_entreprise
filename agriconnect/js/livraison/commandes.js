@@ -91,11 +91,27 @@ function corps(c) {
   }
   if (c.statut === 'devis_envoye') morceaux.push(blocDevis(c));
 
+  if (c.attente_remplacement) {
+    morceaux.push('<div class="encadre encadre--accent"><p><strong>Producteur initial indisponible :</strong> AgriConnect vous attribue un producteur de réserve. Le prix payé reste inchangé.</p></div>');
+  } else if (c.producteur_remplace && ['payee', 'en_transport'].includes(c.statut)) {
+    morceaux.push(`<div class="encadre"><p><strong>Producteur remplacé</strong> par un lot de réserve (départ : ${esc(c.enlevement_commune)}), au même prix pour vous.</p></div>`);
+  }
+
+  if (c.statut === 'deposee_point_retrait') {
+    morceaux.push(`<div class="encadre encadre--accent">
+        <p><strong>Client absent lors de la livraison :</strong> votre marchandise est déposée au point de retrait <strong>${esc(c.retrait_nom || 'Point de retrait')}</strong>${c.retrait_commune ? ` (${esc(c.retrait_commune)})` : ''}${c.retrait_horaires ? ` · ${esc(c.retrait_horaires)}` : ''}.</p>
+        <p class="petit">Présentez votre code de retrait ci-dessous pour la récupérer.</p>
+        <div class="actions"><button class="btn" type="button" data-action="confirmer-retrait" data-id="${c.id}">J’ai récupéré ma commande</button></div>
+      </div>`);
+  }
+
   if (['payee', 'en_transport', 'livree', 'deposee_point_retrait'].includes(c.statut)) {
     morceaux.push(`<div class="carte">
         <h3>Code de retrait</h3>
         <div class="code-retrait" data-code="${c.id}" aria-live="polite"><span>·</span><span>·</span><span>·</span><span>·</span><span>·</span><span>·</span></div>
-        <p class="petit texte-doux centre">À donner au livreur seulement à la réception de la marchandise.</p>
+        ${c.code_essais >= 5
+          ? '<p class="petit encadre encadre--erreur centre">Code bloqué après 5 essais incorrects : contactez AgriConnect pour le débloquer.</p>'
+          : '<p class="petit texte-doux centre">À donner au livreur ou au point de retrait seulement à la réception.</p>'}
       </div>`);
   }
 
@@ -114,6 +130,9 @@ function corps(c) {
 
   const actions = [];
   if (c.statut === 'livree' && !c.notee) actions.push(`<button class="btn" type="button" data-action="noter" data-id="${c.id}">${icone('etoile')}Noter le service</button>`);
+  if (c.statut === 'payee') {
+    actions.push(`<button class="btn btn--danger" type="button" data-action="annuler-payee" data-id="${c.id}">Annuler et me faire rembourser</button>`);
+  }
   if (['payee', 'en_transport', 'livree', 'deposee_point_retrait'].includes(c.statut)) {
     actions.push(c.contestation_ouverte
       ? '<span class="badge badge--alerte">Contestation en cours de traitement</span>'
@@ -128,7 +147,7 @@ function dessiner() {
   const visibles = commandes.filter((c) => (onglet === 'en_cours') === EN_COURS.includes(c.statut));
   if (!visibles.length) {
     return etatVide(liste, onglet === 'en_cours' ? 'Aucune commande en cours.' : 'Aucune commande terminée.',
-      onglet === 'en_cours' ? '<a class="btn" href="${RACINE}catalogue.html">Voir le catalogue</a>' : '', 'commandes');
+      onglet === 'en_cours' ? `<a class="btn" href="${RACINE}catalogue.html">Voir le catalogue</a>` : '', 'commandes');
   }
   liste.innerHTML = visibles.map((c) => {
     const ouvert = c.id === idOuvert || c.statut === 'devis_envoye' || (c.statut === 'livree' && !c.notee);
@@ -182,15 +201,40 @@ liste.addEventListener('click', async (e) => {
     charger();
   }
 
+  if (b.dataset.action === 'annuler-payee') {
+    if (!await confirmer('La marchandise n’a pas encore été enlevée : la commande sera annulée et le montant payé remboursé (simulé).',
+      { titre: 'Annuler et rembourser ?', oui: 'Annuler et rembourser', non: 'Garder', danger: true })) return;
+    const { error } = await supabase.rpc('annuler_commande', { p_commande_id: c.id });
+    if (error) return afficherErreur(error);
+    afficherMessage('Commande annulée : remboursement effectué (simulé).', 'succes');
+    charger();
+  }
+
+  if (b.dataset.action === 'confirmer-retrait') {
+    if (!await confirmer(`Confirmez-vous avoir bien récupéré votre commande au point de retrait ${c.retrait_nom || ''} ?`,
+      { titre: 'Confirmer la récupération', oui: 'Oui, j’ai récupéré' })) return;
+    const { error } = await supabase.rpc('confirmer_reception_retrait', { p_commande_id: c.id });
+    if (error) return afficherErreur(error);
+    afficherMessage('Réception confirmée : la commande est clôturée.', 'succes');
+    charger();
+  }
+
   if (b.dataset.action === 'noter') ouvrirNotation(c, charger);
 
   if (b.dataset.action === 'contester') {
     const { element, fermer } = ouvrirFenetre(`
       <h2>Contester la commande</h2>
-      <p class="petit texte-doux">${esc(c.reference)}. AgriConnect examine votre contestation ; si la faute vient de nous, vous êtes remboursé.</p>
+      <p class="petit texte-doux">${esc(c.reference)}. AgriConnect examine votre contestation ; si la faute vient de nous ou d’un partenaire, vous êtes remboursé.</p>
       <form class="formulaire" id="form-contestation">
         <div class="champ"><label for="type">Problème</label>
           <select id="type">${['non_conforme', 'retard', 'perte', 'autre'].map((t) => `<option value="${t}">${TYPES_INCIDENT[t]}</option>`).join('')}</select></div>
+        <div class="champ"><label for="partenaire-cible">Partenaire concerné</label>
+          <select id="partenaire-cible">
+            <option value="producteur" selected>Producteur (qualité du produit)</option>
+            <option value="point_relais">Point relais (vérification / emballage)</option>
+            <option value="livreur">Livreur (transport / délai / perte)</option>
+            <option value="">À déterminer par AgriConnect</option>
+          </select></div>
         <div class="champ"><label for="description">Description</label><textarea id="description" required placeholder="Ex. 2 sacs humides, poids inférieur…"></textarea></div>
         <div class="champ"><span class="libelle">Photos</span><div id="photos-contestation"></div></div>
         <div class="actions actions--colonne">
@@ -198,6 +242,12 @@ liste.addEventListener('click', async (e) => {
           <button class="btn btn--texte" type="button" data-fermer>Annuler</button>
         </div>
       </form>`);
+    const selType = element.querySelector('#type');
+    const selCible = element.querySelector('#partenaire-cible');
+    selType.addEventListener('change', () => {
+      selCible.value = selType.value === 'non_conforme' ? 'producteur'
+        : ['retard', 'perte'].includes(selType.value) ? 'livreur' : '';
+    });
     const photos = champPhotos(element.querySelector('#photos-contestation'), { libelle: 'Ajouter une photo', max: 3, id: 'photos-c' });
     element.querySelector('form').addEventListener('submit', async (ev) => {
       ev.preventDefault();
@@ -208,7 +258,11 @@ liste.addEventListener('click', async (e) => {
       try {
         const chemins = await envoyerPhotos(photos.fichiers(), 'incidents', c.id);
         const { error } = await supabase.rpc('contester_commande', {
-          p_commande_id: c.id, p_type: element.querySelector('#type').value, p_description: description, p_photos: chemins
+          p_commande_id: c.id,
+          p_type: selType.value,
+          p_description: description,
+          p_photos: chemins,
+          p_partenaire_type: selCible.value || null
         });
         if (error) throw error;
         fermer();

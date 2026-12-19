@@ -19,9 +19,12 @@
   <nav id="navigation" class="nav-principale" aria-label="Navigation principale"></nav>
   <main id="contenu" class="page">
 
-    <div class="titre-page"><div><h1>Commandes</h1><p>Suivi des commandes et des bons d’achat, remplacement d’un producteur.</p></div></div>
+    <div class="titre-page"><div><h1>Commandes</h1><p>Suivi des commandes et des bons d’achat, remplacement d’un producteur.</p></div>
+      <button class="btn btn--secondaire btn--petit" type="button" id="export-commandes-csv">Exporter CSV</button></div>
     <div class="filtre-ligne">
       <div class="champ"><label for="filtre-statut">Statut</label><select id="filtre-statut"><option value="">Tous</option></select></div>
+      <div class="champ"><label for="filtre-du">Du</label><input id="filtre-du" type="date"></div>
+      <div class="champ"><label for="filtre-au">Au</label><input id="filtre-au" type="date"></div>
       <div class="champ"><label for="filtre-ref">Référence</label><input id="filtre-ref" type="search" placeholder="AC-2026-0001"></div>
     </div>
     <div id="zone-commandes"><div class="chargement">Chargement…</div></div>

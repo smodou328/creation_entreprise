@@ -13,6 +13,7 @@ import { icone } from '../commun/icones.js';
 import { etatVide, etoiles } from '../commun/ui.js';
 import { nomProduit, imageProduit, CATEGORIES } from '../commun/statuts.js';
 import { urlPhoto } from '../relais/photos.js';
+import { renderCarteLot } from './carte-lot.js';
 
 const profil = await getProfil();
 afficherLayout(profil);
@@ -27,7 +28,7 @@ const { data: lot } = id
 
 if (!lot) {
   etatVide(zone, 'Ce lot n’est plus disponible : il a été vendu, a expiré ou a été retiré.',
-    '<a class="btn" href="${RACINE}catalogue.html">Voir les autres lots</a>');
+    `<a class="btn" href="${RACINE}catalogue.html">Voir les autres lots</a>`);
 } else {
   const nom = nomProduit(lot.produit);
   document.title = `${nom} — lot vérifié — AgriConnect`;
@@ -35,9 +36,11 @@ if (!lot) {
   const photos = (lot.photos?.length ? lot.photos : [null]).map((p) =>
     (!p || p.startsWith('/img/produits/')) ? imageProduit(lot.produit) : urlPhoto(p));
 
-  // Points de retrait de la route, pour l'estimation indicative du transport
-  const { data: retraits } = await supabase.from('points').select('id, nom, commune')
-    .eq('type', 'retrait').eq('route_id', lot.route_id).order('nom');
+  // Points de retrait de la route et autres offres disponibles pour ce produit
+  const [{ data: retraits }, { data: autresLots }] = await Promise.all([
+    supabase.from('points').select('id, nom, commune').eq('type', 'retrait').eq('route_id', lot.route_id).order('nom'),
+    supabase.from('v_catalogue').select('*').eq('produit', lot.produit).neq('id', lot.id).order('prix_vente_unitaire', { ascending: true }).limit(6)
+  ]);
   let estimation = null;
   if (retraits?.length) {
     const { data } = await supabase.rpc('estimer_transport', {
@@ -104,7 +107,15 @@ if (!lot) {
           ${action}
         </div>
       </div>
-    </div>`;
+    </div>
+    ${autresLots?.length ? `
+    <section class="section" style="margin-top: var(--espace-6)" aria-labelledby="titre-autres-lots">
+      <div class="section__entete">
+        <h2 id="titre-autres-lots">Autres offres pour ${esc(nom)}</h2>
+        <a href="${RACINE}catalogue.html?produit=${encodeURIComponent(lot.produit)}">Tout voir au catalogue</a>
+      </div>
+      <div class="grille-cartes">${autresLots.map((l) => renderCarteLot(l)).join('')}</div>
+    </section>` : ''}`;
 
   zone.querySelector('.galerie__miniatures')?.addEventListener('click', (e) => {
     const b = e.target.closest('[data-photo]');

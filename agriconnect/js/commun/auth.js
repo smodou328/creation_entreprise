@@ -62,6 +62,12 @@ export async function exigerRole(rolesAutorises = null) {
     location.replace(`${RACINE}connexion.html?retour=${retour}`);
     return jamais();
   }
+  if (profil.statut === 'suspendu') {
+    await supabase.auth.signOut();
+    profilEnCache = null;
+    location.replace(`${RACINE}connexion.html?suspendu=1`);
+    return jamais();
+  }
   if (rolesAutorises && !rolesAutorises.includes(profil.role)) {
     location.replace(accueilDuRole(profil.role));
     return jamais();

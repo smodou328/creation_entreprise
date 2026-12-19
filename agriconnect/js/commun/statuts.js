@@ -35,7 +35,8 @@ export const STATUTS_BON = {
   confirme:     { libelle: 'Confirmé', ton: 'info' },
   refuse:       { libelle: 'Refusé', ton: 'danger' },
   enleve:       { libelle: 'Enlevé et payé', ton: 'succes' },
-  non_conforme: { libelle: 'Non conforme', ton: 'danger' }
+  non_conforme: { libelle: 'Non conforme', ton: 'danger' },
+  annule:       { libelle: 'Annulé', ton: 'neutre' }
 };
 
 export const STATUTS_INCIDENT = {
@@ -69,6 +70,14 @@ export const ROLES = {
 export const TYPES_CLIENT = { banabana: 'Banabana', grossiste: 'Grossiste' };
 
 export const MOYENS_PAIEMENT = { wave: 'Wave', orange_money: 'Orange Money' };
+
+export const TYPES_MOUVEMENT = {
+  paiement_client:           { libelle: 'Encaissement client', ton: 'succes', sens: 1 },
+  paiement_producteur:       { libelle: 'Paiement producteur', ton: 'info', sens: -1 },
+  paiement_livreur:          { libelle: 'Paiement livreur', ton: 'info', sens: -1 },
+  remuneration_point_relais: { libelle: 'Rémunération relais', ton: 'alerte', sens: -1 },
+  remboursement:             { libelle: 'Remboursement client', ton: 'danger', sens: -1 }
+};
 
 export const CATEGORIES = {
   legumes: 'Légumes',

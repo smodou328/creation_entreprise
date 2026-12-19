@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="Wave">
+  <rect width="120" height="120" rx="26" fill="#1DC8FF"/>
+  <!-- Ombre douce au sol -->
+  <ellipse cx="60" cy="101" rx="26" ry="5" fill="#0EA5D8" opacity="0.5"/>
+  <!-- Pieds orange -->
+  <ellipse cx="47" cy="96" rx="10" ry="5.5" fill="#FF9F1C"/>
+  <ellipse cx="73" cy="96" rx="10" ry="5.5" fill="#FF9F1C"/>
+  <!-- Aile gauche (repliée) -->
+  <path d="M35 60 C23 64 21 79 31 85 C36 88 41 82 40 72 Z" fill="#111827"/>
+  <!-- Aile droite (levée qui salue) -->
+  <path d="M84 58 C95 45 103 42 106 47 C109 53 98 67 86 73 Z" fill="#111827"/>
+  <!-- Corps du manchot -->
+  <path d="M60 22 C41 22 32 37 32 58 C32 82 42 96 60 96 C78 96 88 82 88 58 C88 37 79 22 60 22 Z" fill="#111827"/>
+  <!-- Ventre blanc -->
+  <ellipse cx="60" cy="70" rx="20" ry="23" fill="#FFFFFF"/>
+  <!-- Masque facial blanc (2 lobes) -->
+  <circle cx="51" cy="44" r="10.5" fill="#FFFFFF"/>
+  <circle cx="69" cy="44" r="10.5" fill="#FFFFFF"/>
+  <ellipse cx="60" cy="51" rx="17" ry="11" fill="#FFFFFF"/>
+  <!-- Yeux -->
+  <circle cx="51" cy="43" r="3.4" fill="#111827"/>
+  <circle cx="69" cy="43" r="3.4" fill="#111827"/>
+  <circle cx="52.2" cy="41.8" r="1.2" fill="#FFFFFF"/>
+  <circle cx="70.2" cy="41.8" r="1.2" fill="#FFFFFF"/>
+  <!-- Bec souriant -->
+  <path d="M53 50 Q60 46 67 50 Q60 60 53 50 Z" fill="#FFB703"/>
+  <path d="M55 51 Q60 55 65 51" fill="none" stroke="#E07A00" stroke-width="1.3" stroke-linecap="round"/>
+</svg>

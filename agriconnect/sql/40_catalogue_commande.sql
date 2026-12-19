@@ -193,18 +193,59 @@ begin
 end;
 $$;
 
--- Annulation par le client, avant le paiement
+-- Annulation par le client (avant paiement, ou après paiement avant enlèvement)
 create or replace function public.annuler_commande(p_commande_id uuid)
 returns void
 language plpgsql security definer
 set search_path = public
 as $$
+declare
+  v_cmd commandes%rowtype;
+  v_bon bons_achat%rowtype;
 begin
-  if not exists (select 1 from commandes where id = p_commande_id and client_id = auth.uid()
-                 and statut in ('en_attente_livreur', 'devis_envoye')) then
-    raise exception 'Cette commande ne peut plus être annulée';
+  select * into v_cmd from commandes where id = p_commande_id and client_id = auth.uid() for update;
+  if not found then
+    raise exception 'Commande introuvable';
   end if;
-  perform liberer_reservation(p_commande_id, 'Commande annulée par le client avant le paiement');
+
+  if v_cmd.statut in ('en_attente_livreur', 'devis_envoye') then
+    perform liberer_reservation(p_commande_id, 'Commande annulée par le client avant le paiement');
+    return;
+  end if;
+
+  if v_cmd.statut = 'payee' then
+    if exists (select 1 from bons_achat where commande_id = p_commande_id and statut = 'enleve') then
+      raise exception 'Impossible d''annuler : la marchandise a déjà été enlevée';
+    end if;
+
+    for v_bon in
+      select * from bons_achat where commande_id = p_commande_id and statut in ('emis', 'confirme') for update
+    loop
+      update lots set
+        quantite_disponible = case when statut in ('disponible', 'epuise') and valide_jusqu_au > now()
+                                   then quantite_disponible + v_bon.quantite else quantite_disponible end,
+        statut              = case when statut = 'epuise' and valide_jusqu_au > now()
+                                   then 'disponible' else statut end
+      where id = v_bon.lot_id;
+      update bons_achat set statut = 'annule', motif = 'Commande annulée par le client'
+      where id = v_bon.id;
+    end loop;
+
+    update incidents set
+      statut = 'traite',
+      decision = 'Commande annulée et remboursée au client',
+      traite_le = now()
+    where commande_id = p_commande_id and statut = 'ouvert' and partenaire_type = 'producteur';
+
+    update commandes set statut = 'remboursee' where id = p_commande_id;
+    perform enregistrer_mouvement('remboursement', p_commande_id, null, 'client', auth.uid(),
+                                  v_cmd.total_livre, coalesce(v_cmd.moyen_paiement, 'wave'));
+    perform journaliser(p_commande_id, 'remboursee',
+      'Commande annulée par le client avant enlèvement : remboursement effectué (simulé)');
+    return;
+  end if;
+
+  raise exception 'Cette commande ne peut plus être annulée';
 end;
 $$;
 

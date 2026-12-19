@@ -795,6 +795,8 @@ th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--co
 th { font-family: var(--font-titre); font-weight: 600; font-size: 14px; background: var(--color-agri-vert-tres-pale); white-space: nowrap; }
 tr:last-child td { border-bottom: 0; }
 td.nombre, th.nombre { text-align: right; font-variant-numeric: tabular-nums; }
+.cellule-actions { display: flex; flex-wrap: wrap; gap: var(--espace-2); }
+.cellule-actions .btn { min-height: 40px; padding: 0 var(--espace-3); font-size: 14px; }
 
 /* Pagination */
 .pagination {
@@ -851,3 +853,42 @@ td.nombre, th.nombre { text-align: right; font-variant-numeric: tabular-nums; }
 
 /* Pages étroites : connexion, inscription, profil, commande, paiement */
 .page--etroite { max-width: 540px; margin: 0 auto; }
+
+/* Comptes de démonstration (grille tactile mobile & web) */
+.grille-demo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--espace-2);
+}
+.btn-demo {
+  flex-direction: column;
+  gap: 2px;
+  min-height: 56px;
+  padding: var(--espace-2) var(--espace-3);
+  line-height: 1.25;
+}
+.btn-demo strong { font-size: 15px; }
+.btn-demo small { font-family: var(--font-texte); font-weight: 400; font-size: 12px; color: var(--color-agri-texte-doux); }
+.grille-demo .btn-demo:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+/* Zone sensible (fermeture de compte) et clauses détaillées */
+.carte--danger { border-color: var(--color-agri-erreur); }
+.carte--danger h2 { color: var(--color-agri-erreur); }
+.contrat-details { margin-top: var(--espace-2); }
+.contrat-details summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--color-agri-vert);
+  padding: var(--espace-1) 0;
+}
+.contrat-articles {
+  max-height: 260px;
+  overflow-y: auto;
+  margin-top: var(--espace-2);
+  padding: var(--espace-3);
+  border-radius: var(--rayon-petit);
+  background: var(--color-agri-blanc);
+  border: 1px solid var(--color-agri-bordure);
+}
+.contrat-articles p { margin: 0 0 var(--espace-2); }
+.contrat-articles p:last-child { margin-bottom: 0; }

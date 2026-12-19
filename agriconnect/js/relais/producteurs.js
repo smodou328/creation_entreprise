@@ -10,7 +10,7 @@ import { exigerRole } from '../commun/auth.js';
 import { afficherLayout } from '../commun/layout.js';
 import { esc, formatTelephone, formatDate } from '../commun/format.js';
 import { icone } from '../commun/icones.js';
-import { etatVide, afficherErreur, afficherMessage, pendant, etoiles } from '../commun/ui.js';
+import { etatVide, afficherErreur, afficherMessage, ouvrirFenetre, pendant, etoiles } from '../commun/ui.js';
 
 const profil = await exigerRole(['point_relais']);
 afficherLayout(profil);
@@ -21,6 +21,7 @@ const boutonAjout = document.getElementById('bouton-ajout');
 boutonAjout.innerHTML = `${icone('plus')}Ajouter`;
 
 const { data: point } = await supabase.from('points').select('id, nom, commune').eq('responsable_id', profil.id).eq('type', 'relais').maybeSingle();
+let producteurs = [];
 
 async function charger() {
   const { data, error } = await supabase.from('producteurs').select('*').eq('point_relais_id', point?.id).order('nom');
@@ -28,8 +29,9 @@ async function charger() {
     afficherErreur(error);
     return etatVide(liste, 'Impossible de charger les producteurs.', '', 'alerte');
   }
-  if (!data.length) return etatVide(liste, 'Aucun producteur rattaché pour le moment.', '', 'partenaires');
-  liste.innerHTML = `<div class="grille-cartes">${data.map((p) => {
+  producteurs = data || [];
+  if (!producteurs.length) return etatVide(liste, 'Aucun producteur rattaché pour le moment.', '', 'partenaires');
+  liste.innerHTML = `<div class="grille-cartes">${producteurs.map((p) => {
     const nom = `${p.prenom} ${p.nom}`.trim();
     const initiales = nom.split(/\s+/).map((m) => m[0]).slice(0, 2).join('').toUpperCase();
     return `<article class="carte carte-producteur">
@@ -46,7 +48,10 @@ async function charger() {
           ${p.nb_incidents ? `<span class="badge badge--alerte">${p.nb_incidents} incident${p.nb_incidents > 1 ? 's' : ''}</span>` : ''}
         </div>
         <p class="petit texte-doux">Consentement enregistré le ${formatDate(p.consentement_le)}</p>
-        ${p.qualifie && p.statut === 'actif' ? `<a class="btn btn--secondaire btn--petit" href="${RACINE}relais.html?declarer=${encodeURIComponent(p.id)}">Déclarer un lot</a>` : ''}
+        <div class="actions">
+          ${p.qualifie && p.statut === 'actif' ? `<a class="btn btn--secondaire btn--petit" href="${RACINE}relais.html?declarer=${encodeURIComponent(p.id)}">Déclarer un lot</a>` : ''}
+          <button class="btn btn--texte btn--petit" type="button" data-modifier="${p.id}">Modifier</button>
+        </div>
       </div>
     </article>`;
   }).join('')}</div>`;
@@ -95,6 +100,50 @@ document.getElementById('form-ajout').addEventListener('submit', async (e) => {
     zoneAjout.classList.add('cache');
     charger();
   }, 'Enregistrement…');
+});
+
+liste.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-modifier]');
+  if (!b) return;
+  const p = producteurs.find((x) => x.id === b.dataset.modifier);
+  if (!p) return;
+  const { element, fermer } = ouvrirFenetre(`
+    <h2>Modifier le producteur</h2>
+    <form class="formulaire" id="form-modif-prod" novalidate>
+      <div class="ligne-champs">
+        <div class="champ"><label for="m-prenom">Prénom</label><input id="m-prenom" type="text" value="${esc(p.prenom)}"></div>
+        <div class="champ"><label for="m-nom">Nom (ou coopérative)</label><input id="m-nom" type="text" value="${esc(p.nom)}" required></div>
+      </div>
+      <div class="ligne-champs">
+        <div class="champ"><label for="m-village">Village</label><input id="m-village" type="text" value="${esc(p.village)}" required></div>
+        <div class="champ"><label for="m-commune">Commune</label><input id="m-commune" type="text" value="${esc(p.commune)}"></div>
+      </div>
+      <div class="champ"><label for="m-tel">Téléphone</label>
+        <input id="m-tel" type="tel" inputmode="numeric" value="${esc(formatTelephone(p.telephone).replace('—', ''))}" required></div>
+      <div class="actions actions--colonne">
+        <button class="btn" type="submit">Enregistrer</button>
+        <button class="btn btn--texte" type="button" data-fermer>Annuler</button>
+      </div>
+    </form>`);
+  element.querySelector('form').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const nom = element.querySelector('#m-nom').value.trim();
+    const prenom = element.querySelector('#m-prenom').value.trim();
+    const village = element.querySelector('#m-village').value.trim();
+    const commune = element.querySelector('#m-commune').value.trim();
+    const tel = element.querySelector('#m-tel').value.replace(/\D/g, '').replace(/^221/, '');
+    if (!nom || !village) return afficherMessage('Complétez le nom et le village.', 'erreur');
+    if (tel && !/^7\d{8}$/.test(tel)) return afficherMessage('Téléphone : 9 chiffres commençant par 7.', 'erreur');
+    await pendant(ev.submitter, async () => {
+      const { error } = await supabase.from('producteurs').update({
+        nom, prenom, village, commune, telephone: tel ? `221${tel}` : null
+      }).eq('id', p.id);
+      if (error) return afficherErreur(error);
+      fermer();
+      afficherMessage('Producteur mis à jour.', 'succes');
+      charger();
+    }, 'Enregistrement…');
+  });
 });
 
 charger();

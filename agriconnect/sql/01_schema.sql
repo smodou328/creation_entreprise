@@ -209,7 +209,7 @@ create table public.bons_achat (
   quantite          integer not null check (quantite > 0),
   montant           integer not null check (montant > 0),
   statut            text not null default 'emis'
-                      check (statut in ('emis', 'confirme', 'refuse', 'enleve', 'non_conforme')),
+                      check (statut in ('emis', 'confirme', 'refuse', 'enleve', 'non_conforme', 'annule')),
   confirme_le       timestamptz,
   poids_controle_kg numeric check (poids_controle_kg > 0),
   photos_enlevement text[] not null default '{}',

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="Orange Money">
+  <rect width="120" height="120" rx="26" fill="#111111"/>
+  <!-- Flèche supérieure orange vers la droite -->
+  <path d="M24 31 H72 V22 L96 38 L72 54 V45 H24 Z" fill="#FF7900"/>
+  <!-- Flèche inférieure blanche vers la gauche -->
+  <path d="M96 65 H48 V56 L24 72 L48 88 V79 H96 Z" fill="#FFFFFF"/>
+  <!-- Barre signature Orange -->
+  <rect x="24" y="96" width="72" height="8" rx="3" fill="#FF7900"/>
+</svg>

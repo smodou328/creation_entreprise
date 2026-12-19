@@ -34,7 +34,7 @@ create policy profils_modification on public.profils
 revoke all on public.profils from anon;
 revoke insert, update, delete on public.profils from authenticated;
 grant select on public.profils to authenticated;
-grant update (nom, prenom, telephone, type_client, capacite_kg) on public.profils to authenticated;
+grant update (nom, prenom, telephone, type_client, capacite_kg, route_id) on public.profils to authenticated;
 
 -- ------------------------------------- routes, points, tarifs, parametres
 drop policy if exists routes_lecture on public.routes;

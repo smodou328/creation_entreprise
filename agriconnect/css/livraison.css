@@ -51,6 +51,108 @@
 
 .tuile__nom { font-family: var(--font-titre); font-weight: 700; font-size: 18px; color: var(--color-agri-texte); }
 
+.tuile--wave, .tuile--om { gap: 6px; padding: var(--espace-4) var(--espace-3); }
+.icone-operateur {
+  width: 52px; height: 52px;
+  border-radius: 14px;
+  object-fit: contain;
+  display: block;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+.icone-operateur--petit { width: 22px; height: 22px; border-radius: 6px; vertical-align: middle; box-shadow: none; }
+.ligne-operateur { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Fenêtre sandbox Wave / Orange Money */
+.sandbox-entete {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-3);
+  margin: calc(-1 * var(--espace-5)) calc(-1 * var(--espace-4)) var(--espace-4);
+  padding: var(--espace-4);
+  color: #fff;
+  border-radius: var(--rayon) var(--rayon) 0 0;
+}
+.sandbox-entete--wave { background: linear-gradient(135deg, #0ea5e9, #0284c7); }
+.sandbox-entete--om { background: linear-gradient(135deg, #18181b, #27272a); border-bottom: 4px solid #ff7900; }
+.sandbox-entete h2 { margin: 0; color: #fff; font-size: 19px; }
+.sandbox-entete p { margin: 2px 0 0; font-size: 13px; opacity: 0.9; }
+
+.sandbox-resume {
+  padding: var(--espace-3);
+  border-radius: var(--rayon-petit);
+  background: var(--color-agri-fond);
+  border: 1px solid var(--color-agri-bordure);
+  margin-bottom: var(--espace-4);
+}
+.sandbox-qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espace-2);
+  padding: var(--espace-3);
+  margin-bottom: var(--espace-3);
+  border-radius: var(--rayon-petit);
+  border: 1px dashed #38bdf8;
+  background: #f0f9ff;
+  text-align: center;
+}
+.sandbox-qr svg { width: 112px; height: 112px; background: #fff; padding: 6px; border-radius: 8px; }
+
+.sandbox-sms {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-2);
+  padding: var(--espace-3);
+  margin-bottom: var(--espace-3);
+  border-radius: var(--rayon-petit);
+  background: #fff7ed;
+  border: 1px solid #fdba74;
+  font-size: 14px;
+}
+.sandbox-sms strong { font-family: var(--font-titre); font-size: 17px; letter-spacing: 2px; color: #c2410c; }
+
+.saisie-pin {
+  font-family: var(--font-titre);
+  font-size: 26px !important;
+  font-weight: 700;
+  letter-spacing: 12px;
+  text-align: center;
+}
+
+.etapes-paiement {
+  list-style: none;
+  margin: var(--espace-3) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--espace-2);
+  text-align: left;
+  width: 100%;
+  max-width: 360px;
+}
+.etapes-paiement li {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-2);
+  font-size: 14px;
+  color: var(--color-agri-texte-doux);
+  opacity: 0.45;
+  transition: opacity 0.25s;
+}
+.etapes-paiement li.active, .etapes-paiement li.faite { opacity: 1; color: var(--color-agri-texte); font-weight: 500; }
+.etapes-paiement li.faite { color: var(--color-agri-vert); }
+
+.recu-boite {
+  width: 100%;
+  padding: var(--espace-3) var(--espace-4);
+  border-radius: var(--rayon-petit);
+  background: var(--color-agri-fond);
+  border: 1px dashed var(--color-agri-bordure);
+  text-align: left;
+}
+
 .succes-paiement {
   display: flex;
   flex-direction: column;

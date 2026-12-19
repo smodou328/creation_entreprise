@@ -26,7 +26,7 @@ const debut = Date.now();
 
 const { data: lot } = id ? await supabase.from('lots').select('*').eq('id', id).maybeSingle() : { data: null };
 if (!lot) {
-  etatVide(zone, 'Lot introuvable pour votre point relais.', '<a class="btn" href="${RACINE}relais.html">Retour au tableau</a>');
+  etatVide(zone, 'Lot introuvable pour votre point relais.', `<a class="btn" href="${RACINE}relais.html">Retour au tableau</a>`);
 } else if (lot.statut !== 'declare') {
   etatVide(zone, `Ce lot a déjà été traité : ${STATUTS_LOT[lot.statut]?.libelle || lot.statut}.`,
     `<a class="btn" href="${RACINE}relais.html">Retour au tableau</a>${lot.statut === 'disponible' ? ` <a class="btn btn--secondaire" href="${RACINE}lot.html?id=${encodeURIComponent(lot.id)}">Voir au catalogue</a>` : ''}`, 'coche');

@@ -39,7 +39,8 @@ select c.id, c.reference, c.statut, c.quantite, c.creneau, c.mode_reception, c.z
        t.prix as tarif_grille,
        case when c.livreur_id = auth.uid() then cl.prenom end as client_prenom,
        case when c.livreur_id = auth.uid() then cl.telephone end as client_telephone,
-       b.id as bon_id, b.statut as bon_statut
+       b.id as bon_id, b.statut as bon_statut,
+       coalesce((select cr.nb_essais from codes_retrait cr where cr.commande_id = c.id), 0) as code_essais
 from commandes c
 left join lateral (
   select bb.* from bons_achat bb
@@ -66,29 +67,54 @@ grant select on public.v_missions to authenticated;
 
 -- ---------------------------------------------------------------------
 -- Commandes du client connecté, avec le produit, le point de retrait et
--- le prénom du livreur (sans prix d'achat ni marge)
+-- le prénom du livreur (sans prix d'achat ni marge).
+-- Suit le bon d'achat actif en cas de remplacement de producteur.
 -- ---------------------------------------------------------------------
 create or replace view public.v_commandes_client as
 select c.id, c.reference, c.statut, c.quantite, c.mode_reception, c.zone, c.adresse, c.creneau,
        c.prix_produits, c.prix_transport, c.total_livre, c.reservation_expire_le, c.devis_expire_le,
        c.moyen_paiement, c.paye_le, c.photos_livraison, c.created_at,
-       l.produit, l.unite, l.poids_unitaire_kg, l.prix_vente_unitaire, l.photos[1] as photo,
-       (c.quantite * l.poids_unitaire_kg) as poids_kg,
+       l_orig.produit, l_orig.unite, l_orig.poids_unitaire_kg, l_orig.prix_vente_unitaire,
+       l_actuel.photos[1] as photo,
+       (c.quantite * l_orig.poids_unitaire_kg) as poids_kg,
        pt.nom as retrait_nom, pt.commune as retrait_commune, pt.horaires as retrait_horaires,
        pe.commune as enlevement_commune,
        lv.prenom as livreur_prenom,
        exists (select 1 from notes n where n.commande_id = c.id) as notee,
        exists (select 1 from incidents i where i.commande_id = c.id and i.statut = 'ouvert'
-               and i.ouvert_par = auth.uid()) as contestation_ouverte
+               and i.ouvert_par = auth.uid()) as contestation_ouverte,
+       b.statut as bon_statut,
+       (b.id is null and c.statut = 'payee'
+        and exists (select 1 from bons_achat bb where bb.commande_id = c.id
+                    and bb.statut in ('refuse', 'non_conforme'))) as attente_remplacement,
+       (b.id is not null
+        and exists (select 1 from bons_achat bb where bb.commande_id = c.id
+                    and bb.statut in ('refuse', 'non_conforme'))) as producteur_remplace,
+       coalesce((select cr.nb_essais from codes_retrait cr where cr.commande_id = c.id), 0) as code_essais
 from commandes c
-join lots l on l.id = c.lot_id
-join points pe on pe.id = l.point_relais_id
+join lots l_orig on l_orig.id = c.lot_id
+left join lateral (
+  select bb.* from bons_achat bb
+  where bb.commande_id = c.id and bb.statut in ('emis', 'confirme', 'enleve')
+  order by bb.created_at desc limit 1
+) b on true
+join lots l_actuel on l_actuel.id = coalesce(b.lot_id, c.lot_id)
+join points pe on pe.id = l_actuel.point_relais_id
 left join points pt on pt.id = c.point_retrait_id
 left join profils lv on lv.id = c.livreur_id
 where c.client_id = auth.uid();
 
 revoke all on public.v_commandes_client from public, anon, authenticated;
 grant select on public.v_commandes_client to authenticated;
+
+-- Vue admin du nombre d'essais sur les codes de retrait (sans jamais exposer le code secret)
+create or replace view public.v_codes_admin as
+select cr.commande_id, cr.nb_essais
+from codes_retrait cr
+where est_admin();
+
+revoke all on public.v_codes_admin from public, anon, authenticated;
+grant select on public.v_codes_admin to authenticated;
 
 -- ---------------------------------------------------------------------
 -- Étapes 4 et 5 : le premier livreur qui accepte est retenu ; le prix du
@@ -341,16 +367,52 @@ begin
 end;
 $$;
 
--- Contestation par le client, avec photos : ouvre un incident (traité par le lot 6)
-create or replace function public.contester_commande(
-  p_commande_id uuid, p_type text, p_description text, p_photos text[] default '{}')
-returns uuid
+-- Le client confirme avoir récupéré sa marchandise déposée au point de retrait
+create or replace function public.confirmer_reception_retrait(p_commande_id uuid)
+returns void
 language plpgsql security definer
 set search_path = public
 as $$
 declare
   v_cmd commandes%rowtype;
-  v_id  uuid;
+begin
+  select * into v_cmd from commandes where id = p_commande_id and client_id = auth.uid() for update;
+  if not found then
+    raise exception 'Commande introuvable';
+  end if;
+  if v_cmd.statut <> 'deposee_point_retrait' then
+    raise exception 'Cette commande n''est pas en attente de retrait';
+  end if;
+
+  update commandes set statut = 'cloturee' where id = p_commande_id;
+  update incidents set
+    statut = 'traite',
+    responsabilite = coalesce(responsabilite, 'client'),
+    decision = 'Réception au point de retrait confirmée par le client',
+    traite_le = now()
+  where commande_id = p_commande_id and type = 'client_absent' and statut = 'ouvert';
+
+  perform journaliser(p_commande_id, 'cloturee', 'Marchandise récupérée par le client au point de retrait');
+end;
+$$;
+
+-- Contestation par le client, avec photos : ouvre un incident imputé au bon partenaire
+drop function if exists public.contester_commande(uuid, text, text, text[]);
+create or replace function public.contester_commande(
+  p_commande_id uuid, p_type text, p_description text, p_photos text[] default '{}',
+  p_partenaire_type text default null)
+returns uuid
+language plpgsql security definer
+set search_path = public
+as $$
+declare
+  v_cmd      commandes%rowtype;
+  v_bon      bons_achat%rowtype;
+  v_lot      lots%rowtype;
+  v_relais   uuid;
+  v_cible    text;
+  v_cible_id uuid;
+  v_id       uuid;
 begin
   select * into v_cmd from commandes where id = p_commande_id and client_id = auth.uid();
   if not found then
@@ -362,6 +424,9 @@ begin
   if p_type not in ('retard', 'perte', 'non_conforme', 'autre') then
     raise exception 'Type de contestation inconnu';
   end if;
+  if p_partenaire_type is not null and p_partenaire_type not in ('producteur', 'point_relais', 'livreur') then
+    raise exception 'Type de partenaire inconnu';
+  end if;
   if coalesce(trim(p_description), '') = '' then
     raise exception 'Décrivez le problème';
   end if;
@@ -370,8 +435,33 @@ begin
     raise exception 'Une contestation est déjà en cours pour cette commande';
   end if;
 
+  select * into v_bon from bons_achat
+  where commande_id = p_commande_id and statut in ('enleve', 'confirme', 'emis')
+  order by created_at desc limit 1;
+  select * into v_lot from lots where id = coalesce(v_bon.lot_id, v_cmd.lot_id);
+  select responsable_id into v_relais from points where id = v_lot.point_relais_id;
+
+  v_cible := coalesce(nullif(trim(p_partenaire_type), ''), case
+    when p_type = 'non_conforme' then 'producteur'
+    when p_type in ('retard', 'perte') then
+      case when v_cmd.livreur_id is not null and v_cmd.statut in ('en_transport', 'livree', 'deposee_point_retrait')
+           then 'livreur' else 'point_relais' end
+    else null
+  end);
+
+  if v_cible = 'livreur' then
+    v_cible_id := v_cmd.livreur_id;
+  elsif v_cible = 'producteur' then
+    v_cible_id := coalesce(v_bon.producteur_id, v_lot.producteur_id);
+  elsif v_cible = 'point_relais' then
+    v_cible_id := v_relais;
+  end if;
+  if v_cible_id is null then
+    v_cible := null;
+  end if;
+
   insert into incidents (commande_id, type, partenaire_type, partenaire_id, description, photos, ouvert_par)
-  values (p_commande_id, p_type, 'livreur', v_cmd.livreur_id, left(trim(p_description), 1000),
+  values (p_commande_id, p_type, v_cible, v_cible_id, left(trim(p_description), 1000),
           array(select case when x ~ '^(/|http)' then x else 'incidents:' || x end
                 from unnest(coalesce(p_photos, '{}')) x),
           auth.uid())
@@ -388,8 +478,10 @@ revoke execute on function public.payer_commande(uuid, text, text) from public, 
 revoke execute on function public.ajouter_suivi(uuid, text) from public, anon;
 revoke execute on function public.confirmer_livraison(uuid, text, text[]) from public, anon;
 revoke execute on function public.declarer_client_absent(uuid, text[]) from public, anon;
-revoke execute on function public.contester_commande(uuid, text, text, text[]) from public, anon;
+revoke execute on function public.confirmer_reception_retrait(uuid) from public, anon;
+revoke execute on function public.contester_commande(uuid, text, text, text[], text) from public, anon;
 grant execute on function public.accepter_mission(uuid), public.payer_commande(uuid, text, text),
   public.ajouter_suivi(uuid, text), public.confirmer_livraison(uuid, text, text[]),
-  public.declarer_client_absent(uuid, text[]), public.contester_commande(uuid, text, text, text[])
+  public.declarer_client_absent(uuid, text[]), public.confirmer_reception_retrait(uuid),
+  public.contester_commande(uuid, text, text, text[], text)
   to authenticated;

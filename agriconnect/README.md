@@ -60,7 +60,7 @@ Créés par `sql/90_demo.sql`, mot de passe commun **`AgriDemo2026`** (boutons d
 Autres comptes : pape, aliou (livreurs) ; mamediarra, babacar, rokhaya, serigne (clients).
 Le scénario de la soutenance est dans `docs/scenario-demo.md`.
 
-**Créer un administrateur réel** : s'inscrire comme client, puis dans le SQL Editor :
+**Créer un administrateur réel** : depuis l’interface admin (**Partenaires > Administrateurs**), ou en SQL :
 `update profils set role = 'admin', type_client = null where id = (select id from auth.users where email = 'votre@email');`
 
 ## 5. Arborescence
@@ -95,4 +95,5 @@ docs/                     architecture, scénario de démo
 - Un projet Supabase gratuit se met **en pause après une semaine sans activité** : l'ouvrir chaque semaine et le vérifier la veille de la soutenance.
 - Le conseiller de sécurité de Supabase signale les vues (`v_catalogue`, `v_missions`…) comme « security definer » : c'est voulu, elles filtrent elles-mêmes les lignes et n'exposent aucun téléphone ni montant interne.
 - Hors périmètre (évolutions) : vrai paiement Wave/Orange Money (exige NINEA et RCCM), SMS/USSD, GPS, application Android, interface en wolof.
-- Les contrats affichés à l'inscription sont un résumé : à faire relire par un juriste.
+- Expirations automatiques côté serveur : le script `sql/11_comptes_administration.sql` active `pg_cron` (si disponible) pour lancer `liberer_expires()` toutes les 15 minutes en plus de l’exécution à l’ouverture du catalogue.
+- Les contrats affichés à l'inscription sont structurés (COCC / OHADA / loi CDP n° 2008-12), mais doivent être validés par un juriste avant tout lancement commercial.

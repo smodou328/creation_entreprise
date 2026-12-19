@@ -28,6 +28,23 @@
       <div class="graphique"><h2>Commandes par statut</h2><div class="graphique__zone"><canvas id="graphique-statuts" aria-label="Nombre de commandes par statut" role="img"></canvas></div></div>
     </div>
     <section class="section"><h2>Détail des montants</h2><div id="detail-montants"></div></section>
+    <section class="section" id="section-journal">
+      <div class="section__entete">
+        <h2>Journal des transactions (paiements simulés)</h2>
+        <div class="actions">
+          <button class="btn btn--secondaire btn--petit" type="button" id="export-csv">Exporter CSV</button>
+          <button class="btn btn--secondaire btn--petit" type="button" id="export-pdf">Exporter PDF</button>
+        </div>
+      </div>
+      <div class="filtre-ligne">
+        <div class="champ"><label for="filtre-du">Du</label><input id="filtre-du" type="date"></div>
+        <div class="champ"><label for="filtre-au">Au</label><input id="filtre-au" type="date"></div>
+        <div class="champ"><label for="filtre-type">Type</label><select id="filtre-type"><option value="">Tous les mouvements</option></select></div>
+        <div class="champ"><label for="filtre-ref">Recherche</label><input id="filtre-ref" type="search" placeholder="Référence, commande ou nom…"></div>
+      </div>
+      <div id="resume-journal" class="indicateurs section"></div>
+      <div id="zone-journal"><div class="chargement">Chargement…</div></div>
+    </section>
   </main>
   <footer id="pied" class="pied"></footer>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>

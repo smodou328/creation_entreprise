@@ -25,7 +25,7 @@ document.getElementById('retour').href = idLot ? `${RACINE}lot.html?id=${encodeU
 
 const { data: lot } = idLot ? await supabase.from('v_catalogue').select('*').eq('id', idLot).maybeSingle() : { data: null };
 if (!lot) {
-  etatVide(zone, 'Ce lot n’est plus disponible.', '<a class="btn" href="${RACINE}catalogue.html">Voir le catalogue</a>');
+  etatVide(zone, 'Ce lot n’est plus disponible.', `<a class="btn" href="${RACINE}catalogue.html">Voir le catalogue</a>`);
 } else {
   const [{ data: retraits }, { data: tarifsDomicile }] = await Promise.all([
     supabase.from('points').select('id, nom, commune, horaires').eq('type', 'retrait').eq('route_id', lot.route_id).order('nom'),

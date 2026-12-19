@@ -136,7 +136,7 @@ begin
     perform public.repondre_bon(v_bon, true);
   end if;
   if p_etape >= 5 then
-    perform public.controler_enlevement(v_bon, true, v_poids, array['/img/produits/controle.svg']);
+    perform public.controler_enlevement(v_bon, true, v_poids, array['/img/produits/controle.jpg']);
   end if;
   if p_etape >= 6 then
     select code into v_code from public.codes_retrait where commande_id = v_id;
