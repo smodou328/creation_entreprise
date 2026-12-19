@@ -48,35 +48,39 @@ if (!lot) {
       <p>${esc(`${producteur?.prenom || ''} ${producteur?.nom || ''}`.trim())} · ${esc(producteur?.village || '')}</p></div>
       <span class="chrono" id="chrono">${icone('horloge')}0 min 00 s</span></div>
     <form id="form-verif" class="formulaire" novalidate>
-      <div class="carte formulaire">
-        <div class="champ"><span class="libelle"><span class="numero-champ">1</span>Produit</span>
-          <p style="margin:0"><strong>${esc(nomProduit(lot.produit))}</strong> · ${lot.unite === 'sac' ? `sacs de ${formatPoids(lot.poids_unitaire_kg)}` : 'vendu au kilo'} ${badge(STATUTS_LOT, lot.statut)}</p></div>
+      <div class="grille-2">
+        <div class="carte formulaire">
+          <div class="champ"><span class="libelle"><span class="numero-champ">1</span>Produit</span>
+            <p style="margin:0"><strong>${esc(nomProduit(lot.produit))}</strong> · ${lot.unite === 'sac' ? `sacs de ${formatPoids(lot.poids_unitaire_kg)}` : 'vendu au kilo'} ${badge(STATUTS_LOT, lot.statut)}</p></div>
 
-        <div class="champ"><label for="quantite"><span class="numero-champ">2</span>Quantité (${unite === 'kg' ? 'kg' : 'sacs'})</label>
-          <input id="quantite" type="number" min="1" step="1" inputmode="numeric" value="${lot.quantite_declaree}" required>
-          <p class="aide">Déclarée par le producteur : ${formatQuantite(lot.quantite_declaree, lot.unite)}</p></div>
+          <div class="champ"><label for="quantite"><span class="numero-champ">2</span>Quantité (${unite === 'kg' ? 'kg' : 'sacs'})</label>
+            <input id="quantite" type="number" min="1" step="1" inputmode="numeric" value="${lot.quantite_declaree}" required>
+            <p class="aide">Déclarée par le producteur : ${formatQuantite(lot.quantite_declaree, lot.unite)}</p></div>
 
-        <div class="champ"><label for="poids"><span class="numero-champ">3</span>Poids pesé (kg)</label>
-          <input id="poids" type="number" min="0.1" step="0.1" inputmode="decimal" required>
-          <p class="attendu" id="attendu">Attendu : environ ${formatPoids(poidsAttendu)}</p></div>
+          <div class="champ"><label for="poids"><span class="numero-champ">3</span>Poids pesé (kg)</label>
+            <input id="poids" type="number" min="0.1" step="0.1" inputmode="decimal" required>
+            <p class="attendu" id="attendu">Attendu : environ ${formatPoids(poidsAttendu)}</p></div>
 
-        <div class="champ"><label for="prix"><span class="numero-champ">4</span>Prix producteur (FCFA par ${unite})</label>
-          <input id="prix" type="number" min="1" step="50" inputmode="numeric" required>
-          <div class="prix-calcule"><span>Prix de vente calculé (marge ${Math.round(marge * 100)} %)</span><strong id="prix-vente">—</strong></div></div>
+          <div class="champ"><label for="prix"><span class="numero-champ">4</span>Prix producteur (FCFA par ${unite})</label>
+            <input id="prix" type="number" min="1" step="50" inputmode="numeric" required>
+            <div class="prix-calcule"><span>Prix de vente calculé (marge ${Math.round(marge * 100)} %)</span><strong id="prix-vente">—</strong></div></div>
+        </div>
+
+        <div class="formulaire">
+          <fieldset class="carte champ">
+            <legend><span class="numero-champ">5</span>Critères vérifiés</legend>
+            <div class="liste-cases">${(produit?.criteres || []).map((c, i) => `
+              <label class="case"><input type="checkbox" name="critere" value="${esc(c)}" ${i < 3 ? '' : ''}><span>${esc(c)}</span></label>`).join('')}</div>
+          </fieldset>
+
+          <div class="carte champ"><span class="libelle"><span class="numero-champ">6</span>Photo du lot</span><div id="photos"></div></div>
+
+          <p class="encadre petit" style="margin:0">${icone('horloge', 'sr-only')}Validité : <strong>${jours} jours</strong>, jusqu’au ${formatDate(finValidite)}. Prix et critères sont fixes pendant cette durée.</p>
+
+          <button class="btn btn--bloc" type="submit">${icone('verifie')}Valider le lot</button>
+          <button class="btn btn--danger btn--bloc" type="button" id="refuser">Refuser le lot</button>
+        </div>
       </div>
-
-      <fieldset class="carte champ">
-        <legend><span class="numero-champ">5</span>Critères vérifiés</legend>
-        <div class="liste-cases">${(produit?.criteres || []).map((c, i) => `
-          <label class="case"><input type="checkbox" name="critere" value="${esc(c)}" ${i < 3 ? '' : ''}><span>${esc(c)}</span></label>`).join('')}</div>
-      </fieldset>
-
-      <div class="carte champ"><span class="libelle"><span class="numero-champ">6</span>Photo du lot</span><div id="photos"></div></div>
-
-      <p class="encadre petit">${icone('horloge', 'sr-only')}Validité : <strong>${jours} jours</strong>, jusqu’au ${formatDate(finValidite)}. Prix et critères sont fixes pendant cette durée.</p>
-
-      <button class="btn btn--bloc" type="submit">${icone('verifie')}Valider le lot</button>
-      <button class="btn btn--danger btn--bloc" type="button" id="refuser">Refuser le lot</button>
     </form>`;
 
   const chrono = document.getElementById('chrono');

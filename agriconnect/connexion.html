@@ -19,39 +19,43 @@
   <main id="contenu" class="page">
 
     <div class="page--etroite">
-      <div id="deja-connecte" class="encadre cache"></div>
-      <section id="bloc-connexion">
-        <h1>Connexion</h1>
-        <p class="texte-doux">Accédez à votre espace AgriConnect.</p>
-        <form id="form-connexion" class="formulaire" novalidate>
-          <div class="champ"><label for="email">E-mail</label><input id="email" type="email" autocomplete="email" required></div>
-          <div class="champ"><label for="mdp">Mot de passe</label><input id="mdp" type="password" autocomplete="current-password" required></div>
-          <button class="btn btn--bloc" type="submit">Se connecter</button>
-          <button class="btn btn--texte" type="button" id="lien-oubli">Mot de passe oublié ?</button>
-        </form>
-        <p class="centre">Pas encore de compte ? <a href="inscription.html">Créer un compte</a></p>
-      </section>
-      <section id="bloc-oubli" class="cache">
-        <h1>Mot de passe oublié</h1>
-        <p class="texte-doux">Saisissez votre e-mail : vous recevrez un lien pour choisir un nouveau mot de passe.</p>
-        <form id="form-oubli" class="formulaire" novalidate>
-          <div class="champ"><label for="email-oubli">E-mail</label><input id="email-oubli" type="email" autocomplete="email" required></div>
-          <button class="btn btn--bloc" type="submit">Recevoir le lien</button>
-          <button class="btn btn--texte" type="button" id="retour-connexion">Retour à la connexion</button>
-        </form>
-      </section>
-      <section id="bloc-nouveau" class="cache">
-        <h1>Nouveau mot de passe</h1>
-        <form id="form-nouveau" class="formulaire" novalidate>
-          <div class="champ"><label for="mdp-nouveau">Nouveau mot de passe</label><input id="mdp-nouveau" type="password" autocomplete="new-password" minlength="6" required></div>
-          <button class="btn btn--bloc" type="submit">Enregistrer</button>
-        </form>
-      </section>
-      <section class="carte" id="comptes-demo" style="margin-top: 24px" aria-labelledby="titre-demo">
-        <h2 id="titre-demo" style="margin-bottom: 6px">Comptes de démonstration</h2>
-        <p class="petit texte-doux">Touchez un compte pour vous connecter directement (mot de passe : <strong>AgriDemo2026</strong>).</p>
-        <div class="grille-demo" id="liste-demo"></div>
-      </section>
+      <div id="deja-connecte" class="encadre section cache"></div>
+      <div class="carte">
+        <section id="bloc-connexion">
+          <h1>Connexion</h1>
+          <p class="texte-doux">Accédez à votre espace AgriConnect.</p>
+          <form id="form-connexion" class="formulaire" novalidate>
+            <div class="champ"><label for="email">E-mail</label><input id="email" type="email" autocomplete="email" required></div>
+            <div class="champ"><label for="mdp">Mot de passe</label><input id="mdp" type="password" autocomplete="current-password" required></div>
+            <button class="btn btn--bloc" type="submit">Se connecter</button>
+            <button class="btn btn--texte" type="button" id="lien-oubli">Mot de passe oublié ?</button>
+          </form>
+          <p class="centre" style="margin-top: 12px; margin-bottom: 0">Pas encore de compte ? <a href="inscription.html">Créer un compte</a></p>
+        </section>
+        <section id="bloc-oubli" class="cache">
+          <h1>Mot de passe oublié</h1>
+          <p class="texte-doux">Saisissez votre e-mail : vous recevrez un lien pour choisir un nouveau mot de passe.</p>
+          <form id="form-oubli" class="formulaire" novalidate>
+            <div class="champ"><label for="email-oubli">E-mail</label><input id="email-oubli" type="email" autocomplete="email" required></div>
+            <button class="btn btn--bloc" type="submit">Recevoir le lien</button>
+            <button class="btn btn--texte" type="button" id="retour-connexion">Retour à la connexion</button>
+          </form>
+        </section>
+        <section id="bloc-nouveau" class="cache">
+          <h1>Nouveau mot de passe</h1>
+          <form id="form-nouveau" class="formulaire" novalidate>
+            <div class="champ"><label for="mdp-nouveau">Nouveau mot de passe</label><input id="mdp-nouveau" type="password" autocomplete="new-password" minlength="6" required></div>
+            <button class="btn btn--bloc" type="submit">Enregistrer</button>
+          </form>
+        </section>
+      </div>
+      <details class="carte accordeon-demo" id="comptes-demo">
+        <summary><span>Comptes de démonstration</span><span class="accordeon-demo__hint">Afficher</span></summary>
+        <div class="accordeon-demo__corps">
+          <p class="petit texte-doux">Touchez un compte pour vous connecter directement (mot de passe : <strong>AgriDemo2026</strong>).</p>
+          <div class="grille-demo" id="liste-demo"></div>
+        </div>
+      </details>
     </div>
   </main>
   <footer id="pied" class="pied"></footer>

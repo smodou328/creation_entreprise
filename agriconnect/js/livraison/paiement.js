@@ -113,41 +113,43 @@ if (!c) {
       <h1>Paiement</h1>
       <p class="mention-simulation">${icone('info')}<span>Paiement simulé — démonstration. Aucun argent n’est débité et aucun service de paiement réel n’est appelé.</span></p>
       ${erreurSimulation ? `<div class="encadre encadre--erreur section" style="margin-top:12px" role="alert"><strong>Paiement refusé (simulation)</strong><br>${esc(erreurSimulation)} Votre devis reste actif : vous pouvez réessayer.</div>` : ''}
-      <div class="devis section" style="margin-top:16px">
-        <h3>Commande ${esc(c.reference)} <span id="rebours"></span></h3>
-        <ul class="recap">
-          <li><span>${esc(produitNom)} · ${formatQuantite(c.quantite, c.unite)}</span><strong>${formatFCFA(c.prix_produits)}</strong></li>
-          <li><span>Transport</span><strong>${formatFCFA(c.prix_transport)}</strong></li>
-          <li class="total"><span>Prix livré</span><span>${formatFCFA(c.total_livre)}</span></li>
-        </ul>
-        <p class="petit" style="margin:8px 0 0">Réception : ${lieu}<br>Créneau : ${esc(c.creneau)}</p>
-      </div>
-      <form id="form-paiement" class="formulaire" novalidate>
-        <fieldset class="champ">
-          <legend>Choisissez votre opérateur mobile money</legend>
-          <div class="tuiles">
-            <label class="tuile tuile--wave">
-              <input type="radio" name="moyen" value="wave" checked>
-              <img class="icone-operateur" src="${logoOperateur('wave')}" alt="Wave" width="52" height="52">
-              <span class="tuile__nom">Wave</span>
-              <small>QR / PIN · simulé</small>
-            </label>
-            <label class="tuile tuile--om">
-              <input type="radio" name="moyen" value="orange_money">
-              <img class="icone-operateur" src="${logoOperateur('orange_money')}" alt="Orange Money" width="52" height="52">
-              <span class="tuile__nom">Orange Money</span>
-              <small>Code OTP #144# · simulé</small>
-            </label>
-          </div>
-        </fieldset>
-        <div class="champ">
-          <label for="telephone">Numéro du compte de paiement</label>
-          <input id="telephone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="77 123 45 67" value="${esc(formatTelephone(profil.telephone).replace('—', ''))}">
-          <p class="aide" id="aide-operateur">Compte Wave Sénégal : 9 chiffres commençant par 7.</p>
+      <div class="grille-2" style="margin-top:16px">
+        <div class="devis">
+          <h3>Commande ${esc(c.reference)} <span id="rebours"></span></h3>
+          <ul class="recap">
+            <li><span>${esc(produitNom)} · ${formatQuantite(c.quantite, c.unite)}</span><strong>${formatFCFA(c.prix_produits)}</strong></li>
+            <li><span>Transport</span><strong>${formatFCFA(c.prix_transport)}</strong></li>
+            <li class="total"><span>Prix livré</span><span>${formatFCFA(c.total_livre)}</span></li>
+          </ul>
+          <p class="petit" style="margin:8px 0 0">Réception : ${lieu}<br>Créneau : ${esc(c.creneau)}</p>
         </div>
-        <button class="btn btn--accent btn--bloc" type="submit">Continuer vers le paiement (${formatFCFA(c.total_livre)})</button>
-        <p class="petit texte-doux centre">AgriConnect n’achète au producteur qu’après votre paiement. Votre code de retrait s’affiche juste après.</p>
-      </form>`;
+        <form id="form-paiement" class="carte formulaire" novalidate>
+          <fieldset class="champ">
+            <legend>Choisissez votre opérateur mobile money</legend>
+            <div class="tuiles">
+              <label class="tuile tuile--wave">
+                <input type="radio" name="moyen" value="wave" checked>
+                <img class="icone-operateur" src="${logoOperateur('wave')}" alt="Wave" width="52" height="52">
+                <span class="tuile__nom">Wave</span>
+                <small>QR / PIN · simulé</small>
+              </label>
+              <label class="tuile tuile--om">
+                <input type="radio" name="moyen" value="orange_money">
+                <img class="icone-operateur" src="${logoOperateur('orange_money')}" alt="Orange Money" width="52" height="52">
+                <span class="tuile__nom">Orange Money</span>
+                <small>Code OTP #144# · simulé</small>
+              </label>
+            </div>
+          </fieldset>
+          <div class="champ">
+            <label for="telephone">Numéro du compte de paiement</label>
+            <input id="telephone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="77 123 45 67" value="${esc(formatTelephone(profil.telephone).replace('—', ''))}">
+            <p class="aide" id="aide-operateur">Compte Wave Sénégal : 9 chiffres commençant par 7.</p>
+          </div>
+          <button class="btn btn--accent btn--bloc" type="submit">Continuer vers le paiement (${formatFCFA(c.total_livre)})</button>
+          <p class="petit texte-doux centre" style="margin-bottom:0">AgriConnect n’achète au producteur qu’après votre paiement. Votre code de retrait s’affiche juste après.</p>
+        </form>
+      </div>`;
 
     demarrerCompteARebours(document.getElementById('rebours'), c.devis_expire_le);
 

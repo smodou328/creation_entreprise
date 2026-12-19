@@ -223,7 +223,7 @@
 
 .barre-commande {
   position: sticky;
-  bottom: calc(var(--hauteur-nav) + var(--espace-2));
+  bottom: var(--espace-3);
   z-index: 10;
   display: flex;
   flex-wrap: wrap;

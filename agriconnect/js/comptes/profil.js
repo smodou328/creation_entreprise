@@ -54,74 +54,80 @@ function dessiner() {
   }
 
   zone.innerHTML = `
-    <div class="carte section">
-      <dl class="details">
-        <dt>Rôle</dt><dd>${esc(libelleRole(profil))}</dd>
-        <dt>Téléphone</dt><dd>${esc(formatTelephone(profil.telephone))}</dd>
-        ${profil.role === 'livreur' ? `<dt>Capacité</dt><dd>${esc(profil.capacite_kg ?? '—')} kg</dd><dt>Route</dt><dd>${esc(nomRoute(profil.route_id))}</dd>` : ''}
-        ${infoRole}
-        <dt>Statut</dt><dd>${profil.statut === 'actif' ? 'Actif' : 'Suspendu'}</dd>
-        ${estPartenaire ? `<dt>Ma note</dt><dd>${etoiles(profil.note_moyenne, profil.nb_notes)}</dd>` : ''}
-        <dt>Contrat</dt><dd>${profil.contrat_version ? `Version ${esc(profil.contrat_version)}, accepté le ${formatDate(profil.contrat_accepte_le)}` : '—'}</dd>
-      </dl>
-    </div>
-    <form id="form-profil" class="carte formulaire section" novalidate>
-      <h2>Modifier mes informations</h2>
-      <div class="ligne-champs">
-        <div class="champ"><label for="prenom">Prénom</label><input id="prenom" type="text" value="${esc(profil.prenom)}" required></div>
-        <div class="champ"><label for="nom">Nom</label><input id="nom" type="text" value="${esc(profil.nom)}" required></div>
+    <div class="grille-2 grille-2--large">
+      <div>
+        <div class="carte section">
+          <dl class="details">
+            <dt>Rôle</dt><dd>${esc(libelleRole(profil))}</dd>
+            <dt>Téléphone</dt><dd>${esc(formatTelephone(profil.telephone))}</dd>
+            ${profil.role === 'livreur' ? `<dt>Capacité</dt><dd>${esc(profil.capacite_kg ?? '—')} kg</dd><dt>Route</dt><dd>${esc(nomRoute(profil.route_id))}</dd>` : ''}
+            ${infoRole}
+            <dt>Statut</dt><dd>${profil.statut === 'actif' ? 'Actif' : 'Suspendu'}</dd>
+            ${estPartenaire ? `<dt>Ma note</dt><dd>${etoiles(profil.note_moyenne, profil.nb_notes)}</dd>` : ''}
+            <dt>Contrat</dt><dd>${profil.contrat_version ? `Version ${esc(profil.contrat_version)}, accepté le ${formatDate(profil.contrat_accepte_le)}` : '—'}</dd>
+          </dl>
+        </div>
+        <form id="form-profil" class="carte formulaire section" novalidate>
+          <h2>Modifier mes informations</h2>
+          <div class="ligne-champs">
+            <div class="champ"><label for="prenom">Prénom</label><input id="prenom" type="text" value="${esc(profil.prenom)}" required></div>
+            <div class="champ"><label for="nom">Nom</label><input id="nom" type="text" value="${esc(profil.nom)}" required></div>
+          </div>
+          <div class="champ"><label for="telephone">Téléphone</label>
+            <input id="telephone" type="tel" inputmode="numeric" value="${esc(formatTelephone(profil.telephone).replace('—', ''))}"></div>
+          ${profil.role === 'client' ? `<div class="champ"><label for="type_client">Type d’acheteur</label><select id="type_client">
+            ${Object.entries(TYPES_CLIENT).map(([k, v]) => `<option value="${k}" ${profil.type_client === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>` : ''}
+          ${profil.role === 'livreur' ? `<div class="ligne-champs">
+            <div class="champ"><label for="capacite_kg">Capacité (kg)</label>
+              <input id="capacite_kg" type="number" min="50" step="50" value="${esc(profil.capacite_kg ?? '')}"></div>
+            <div class="champ"><label for="route_id">Route desservie</label>
+              <select id="route_id"><option value="">— Aucune —</option>${optionsRoutes(profil.route_id)}</select></div>
+          </div>` : ''}
+          <button class="btn" type="submit">Enregistrer</button>
+        </form>
+        ${profil.role === 'point_relais' && point ? `<form id="form-point" class="carte formulaire section" novalidate>
+          <h2>Modifier mon point relais</h2>
+          <div class="champ"><label for="point_nom">Nom de la boutique / du point relais</label>
+            <input id="point_nom" type="text" value="${esc(point.nom)}" required></div>
+          <div class="ligne-champs">
+            <div class="champ"><label for="point_commune">Commune</label>
+              <input id="point_commune" type="text" value="${esc(point.commune)}" required></div>
+            <div class="champ"><label for="point_region">Région</label>
+              <input id="point_region" type="text" value="${esc(point.region)}" required></div>
+          </div>
+          <div class="ligne-champs">
+            <div class="champ"><label for="point_horaires">Horaires d’ouverture</label>
+              <input id="point_horaires" type="text" value="${esc(point.horaires || '')}" placeholder="Ex. Lun–Sam 8h–18h"></div>
+            <div class="champ"><label for="point_route_id">Route rattachée</label>
+              <select id="point_route_id">${point.route_id ? '' : '<option value="">— Choisir —</option>'}${optionsRoutes(point.route_id)}</select></div>
+          </div>
+          <button class="btn" type="submit">Enregistrer le point relais</button>
+        </form>` : ''}
       </div>
-      <div class="champ"><label for="telephone">Téléphone</label>
-        <input id="telephone" type="tel" inputmode="numeric" value="${esc(formatTelephone(profil.telephone).replace('—', ''))}"></div>
-      ${profil.role === 'client' ? `<div class="champ"><label for="type_client">Type d’acheteur</label><select id="type_client">
-        ${Object.entries(TYPES_CLIENT).map(([k, v]) => `<option value="${k}" ${profil.type_client === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>` : ''}
-      ${profil.role === 'livreur' ? `<div class="ligne-champs">
-        <div class="champ"><label for="capacite_kg">Capacité (kg)</label>
-          <input id="capacite_kg" type="number" min="50" step="50" value="${esc(profil.capacite_kg ?? '')}"></div>
-        <div class="champ"><label for="route_id">Route desservie</label>
-          <select id="route_id"><option value="">— Aucune —</option>${optionsRoutes(profil.route_id)}</select></div>
-      </div>` : ''}
-      <button class="btn" type="submit">Enregistrer</button>
-    </form>
-    ${profil.role === 'point_relais' && point ? `<form id="form-point" class="carte formulaire section" novalidate>
-      <h2>Modifier mon point relais</h2>
-      <div class="champ"><label for="point_nom">Nom de la boutique / du point relais</label>
-        <input id="point_nom" type="text" value="${esc(point.nom)}" required></div>
-      <div class="ligne-champs">
-        <div class="champ"><label for="point_commune">Commune</label>
-          <input id="point_commune" type="text" value="${esc(point.commune)}" required></div>
-        <div class="champ"><label for="point_region">Région</label>
-          <input id="point_region" type="text" value="${esc(point.region)}" required></div>
+      <div>
+        <form id="form-mdp" class="carte formulaire section" novalidate>
+          <h2>Changer mon mot de passe</h2>
+          <div class="champ"><label for="mdp-actuel">Mot de passe actuel</label>
+            <input id="mdp-actuel" type="password" autocomplete="current-password" required></div>
+          <div class="ligne-champs">
+            <div class="champ"><label for="mdp-nouveau">Nouveau mot de passe</label>
+              <input id="mdp-nouveau" type="password" autocomplete="new-password" minlength="6" required>
+              <p class="aide">6 caractères au minimum.</p></div>
+            <div class="champ"><label for="mdp-confirme">Confirmer le nouveau mot de passe</label>
+              <input id="mdp-confirme" type="password" autocomplete="new-password" minlength="6" required></div>
+          </div>
+          <button class="btn btn--secondaire" type="submit">Mettre à jour le mot de passe</button>
+        </form>
+        <div class="actions actions--colonne section" style="margin-top:0">
+          <button class="btn btn--secondaire btn--bloc" type="button" id="deconnexion">Se déconnecter</button>
+        </div>
+        <section class="carte carte--danger section">
+          <h2>Fermer mon compte</h2>
+          <p class="petit texte-doux">La fermeture désactive votre accès, retire vos lots en cours du catalogue et anonymise vos données personnelles (nom, prénom, téléphone). L’historique comptable des commandes déjà passées est conservé conformément aux obligations légales.</p>
+          <button class="btn btn--danger" type="button" id="fermer-compte">Fermer définitivement mon compte</button>
+        </section>
       </div>
-      <div class="ligne-champs">
-        <div class="champ"><label for="point_horaires">Horaires d’ouverture</label>
-          <input id="point_horaires" type="text" value="${esc(point.horaires || '')}" placeholder="Ex. Lun–Sam 8h–18h"></div>
-        <div class="champ"><label for="point_route_id">Route rattachée</label>
-          <select id="point_route_id">${point.route_id ? '' : '<option value="">— Choisir —</option>'}${optionsRoutes(point.route_id)}</select></div>
-      </div>
-      <button class="btn" type="submit">Enregistrer le point relais</button>
-    </form>` : ''}
-    <form id="form-mdp" class="carte formulaire section" novalidate>
-      <h2>Changer mon mot de passe</h2>
-      <div class="champ"><label for="mdp-actuel">Mot de passe actuel</label>
-        <input id="mdp-actuel" type="password" autocomplete="current-password" required></div>
-      <div class="ligne-champs">
-        <div class="champ"><label for="mdp-nouveau">Nouveau mot de passe</label>
-          <input id="mdp-nouveau" type="password" autocomplete="new-password" minlength="6" required>
-          <p class="aide">6 caractères au minimum.</p></div>
-        <div class="champ"><label for="mdp-confirme">Confirmer le nouveau mot de passe</label>
-          <input id="mdp-confirme" type="password" autocomplete="new-password" minlength="6" required></div>
-      </div>
-      <button class="btn btn--secondaire" type="submit">Mettre à jour le mot de passe</button>
-    </form>
-    <div class="actions actions--colonne section">
-      <button class="btn btn--secondaire btn--bloc" type="button" id="deconnexion">Se déconnecter</button>
-    </div>
-    <section class="carte carte--danger section">
-      <h2>Fermer mon compte</h2>
-      <p class="petit texte-doux">La fermeture désactive votre accès, retire vos lots en cours du catalogue et anonymise vos données personnelles (nom, prénom, téléphone). L’historique comptable des commandes déjà passées est conservé conformément aux obligations légales.</p>
-      <button class="btn btn--danger" type="button" id="fermer-compte">Fermer définitivement mon compte</button>
-    </section>`;
+    </div>`;
 
   document.getElementById('deconnexion').addEventListener('click', deconnecter);
   document.getElementById('form-profil').addEventListener('submit', async (e) => {

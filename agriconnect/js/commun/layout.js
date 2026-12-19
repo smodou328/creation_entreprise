@@ -6,15 +6,15 @@
 
 import { lien, RACINE } from './chemins.js';
 import { CONFIG_OK } from './config.js';
+import { deconnecter } from './auth.js';
 import { esc } from './format.js';
 import { icone } from './icones.js';
 import { ROLES, TYPES_CLIENT } from './statuts.js';
 
 const NAVIGATION = {
   visiteur: [
-    [lien('/index.html'), 'Accueil', 'accueil'],
-    [lien('/catalogue.html'), 'Catalogue', 'panier'],
-    [lien('/connexion.html'), 'Connexion', 'profil']
+    [lien('/index.html'), 'Accueil', 'accueil', null, 'Découvrir AgriConnect et les 4 étapes'],
+    [lien('/catalogue.html'), 'Catalogue', 'panier', null, 'Lots vérifiés et prix garantis']
   ],
   client: [
     [lien('/index.html'), 'Accueil', 'accueil'],
@@ -47,6 +47,15 @@ const NAVIGATION = {
   ]
 };
 
+const TITRES_ESPACE = {
+  visiteur: 'Navigation',
+  client: 'Espace acheteur',
+  producteur: 'Espace producteur',
+  point_relais: 'Point relais',
+  livreur: 'Espace livreur',
+  admin: 'Administration'
+};
+
 // « /catalogue », « /catalogue.html » et « /index.html » → même clé
 function normaliser(chemin) {
   let c = chemin.startsWith(RACINE) ? '/' + chemin.slice(RACINE.length) : chemin;
@@ -65,32 +74,92 @@ export function libelleRole(profil) {
 export function afficherLayout(profil, compteurs = {}) {
   const role = profil?.role || 'visiteur';
   const ici = normaliser(location.pathname);
+  document.body.classList.toggle('avec-sidebar', Boolean(profil));
+
+  const liensVisiteurInline = (NAVIGATION.visiteur).map(([href, libelle, ic]) => {
+    const actif = normaliser(href) === ici;
+    return `<a href="${href}" ${actif ? 'aria-current="page"' : ''}>${icone(ic)}<span>${esc(libelle)}</span></a>`;
+  }).join('');
 
   const entete = document.getElementById('entete') || document.body.insertAdjacentElement('afterbegin', document.createElement('header'));
   entete.className = 'entete';
   entete.innerHTML = `
-    <a class="logo" href="${RACINE}index.html" aria-label="AgriConnect, accueil">
-      <img src="${RACINE}img/logo-picto.svg" alt="" width="40" height="40">
-      <span class="logo__texte"><span class="logo__agri">Agri</span><span class="logo__connect">Connect</span></span>
-    </a>
+    <div class="entete__gauche">
+      ${profil ? `<button class="btn-menu-mobile" type="button" id="btn-menu-mobile" aria-label="Ouvrir le menu" aria-controls="navigation" aria-expanded="false">${icone('menu')}</button>` : ''}
+      <a class="logo" href="${RACINE}index.html" aria-label="AgriConnect, accueil">
+        <img src="${RACINE}img/logo-picto.svg" alt="" width="40" height="40">
+        <span class="logo__texte"><span class="logo__agri">Agri</span><span class="logo__connect">Connect</span></span>
+      </a>
+    </div>
+    ${profil ? '' : `<div class="nav-inline" role="navigation" aria-label="Navigation principale">${liensVisiteurInline}</div>`}
     <div class="entete__actions">
       ${profil
-        ? `<a class="puce-compte" href="${RACINE}profil.html" title="Mon profil">${icone('profil')}<span>${esc(profil.prenom || 'Mon compte')} · ${esc(libelleRole(profil))}</span></a>`
-        : `<a class="btn btn--secondaire btn--petit" href="${RACINE}inscription.html">S’inscrire</a>`}
+        ? `<a class="puce-compte" href="${RACINE}profil.html" title="Mon profil">${icone('profil')}<span>${esc(profil.prenom || 'Mon compte')} · ${esc(libelleRole(profil))}</span></a>
+           <button class="btn-deconnexion-mobile" type="button" data-deconnexion aria-label="Se déconnecter" title="Se déconnecter">${icone('deconnexion')}</button>`
+        : `<a class="btn btn--petit btn-entete" href="${RACINE}connexion.html">Connexion</a>
+           <a class="btn btn--secondaire btn--petit btn-entete btn-inscrire-web" href="${RACINE}inscription.html">S’inscrire</a>
+           <button class="btn-menu-mobile" type="button" id="btn-menu-mobile" aria-label="Ouvrir le menu" aria-controls="navigation" aria-expanded="false">${icone('menu')}</button>`}
     </div>`;
 
   const nav = document.getElementById('navigation') || document.createElement('nav');
   nav.id = 'navigation';
   nav.className = 'nav-principale';
-  nav.setAttribute('aria-label', 'Navigation principale');
-  nav.innerHTML = (NAVIGATION[role] || NAVIGATION.visiteur).map(([href, libelle, ic, cle]) => {
+  nav.setAttribute('aria-label', 'Menu de navigation');
+  const liens = (NAVIGATION[role] || NAVIGATION.visiteur).map(([href, libelle, ic, cle, detail]) => {
     const actif = normaliser(href) === ici
       || (href.startsWith(lien('/admin/')) && ici.startsWith(normaliser(href)))
       || (href === lien('/relais.html') && ici === lien('/relais/verifier'));
     const n = cle ? compteurs[cle] : 0;
-    return `<a href="${href}" ${actif ? 'aria-current="page"' : ''}>${icone(ic)}<span>${esc(libelle)}</span>${n ? `<span class="compteur" aria-label="${n} en attente">${n}</span>` : ''}</a>`;
+    const texte = detail
+      ? `<span class="nav-lien__texte"><strong>${esc(libelle)}</strong><small>${esc(detail)}</small></span>`
+      : `<span>${esc(libelle)}</span>`;
+    return `<a href="${href}" ${actif ? 'aria-current="page"' : ''}>${icone(ic)}${texte}${n ? `<span class="compteur" aria-label="${n} en attente">${n}</span>` : ''}</a>`;
   }).join('');
+  const lienConnexionMenu = profil ? '' : `<a href="${RACINE}connexion.html" ${ici === '/connexion' ? 'aria-current="page"' : ''}>${icone('profil')}<span class="nav-lien__texte"><strong>Connexion</strong><small>Accéder à votre espace personnel</small></span></a>`;
+  nav.innerHTML = `
+    <div class="nav-entete">
+      <span>${esc(profil ? (TITRES_ESPACE[role] || 'Navigation') : 'Menu AgriConnect')}</span>
+      <button class="nav-fermer" type="button" id="nav-fermer" aria-label="Fermer le menu">${icone('croix')}</button>
+    </div>
+    <div class="nav-liens">${liens}${lienConnexionMenu}</div>
+    <div class="nav-pied">
+      ${profil
+        ? `<a class="nav-compte" href="${RACINE}profil.html" ${ici === '/profil' ? 'aria-current="page"' : ''}>${icone('profil')}<div><strong>${esc(profil.prenom || 'Mon compte')}</strong><small>${esc(libelleRole(profil))}</small></div></a>
+           <button class="nav-deconnexion" type="button" data-deconnexion>${icone('deconnexion')}<span>Se déconnecter</span></button>`
+        : `<a class="btn btn--bloc" href="${RACINE}inscription.html">Créer un compte</a>
+           <p class="petit texte-doux centre" style="margin:4px 0 0">Acheteur, producteur, point relais ou livreur</p>`}
+    </div>`;
   if (!nav.parentElement) entete.insertAdjacentElement('afterend', nav);
+
+  // Voile et ouverture/fermeture du menu tiroir sur mobile (visiteur et connecté)
+  document.getElementById('nav-voile')?.remove();
+  document.body.classList.remove('menu-ouvert');
+  const voile = document.createElement('div');
+  voile.id = 'nav-voile';
+  voile.className = 'nav-voile';
+  nav.insertAdjacentElement('afterend', voile);
+  const btnMenu = document.getElementById('btn-menu-mobile');
+  const basculerMenu = (ouvrir) => {
+    document.body.classList.toggle('menu-ouvert', ouvrir);
+    btnMenu?.setAttribute('aria-expanded', String(ouvrir));
+  };
+  btnMenu?.addEventListener('click', () => basculerMenu(!document.body.classList.contains('menu-ouvert')));
+  document.getElementById('nav-fermer')?.addEventListener('click', () => basculerMenu(false));
+  voile.addEventListener('click', () => basculerMenu(false));
+  nav.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => basculerMenu(false)));
+  if (!window._agriEscMenu) {
+    window._agriEscMenu = true;
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && document.body.classList.contains('menu-ouvert')) {
+        document.body.classList.remove('menu-ouvert');
+        document.getElementById('btn-menu-mobile')?.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
+
+  document.querySelectorAll('[data-deconnexion]').forEach((b) => {
+    b.addEventListener('click', () => deconnecter());
+  });
 
   let pied = document.getElementById('pied');
   if (!pied) {

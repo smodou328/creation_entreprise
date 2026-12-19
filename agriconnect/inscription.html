@@ -19,34 +19,41 @@
   <main id="contenu" class="page">
 
     <div class="page--etroite">
-      <h1>Créer un compte</h1>
-      <p class="texte-doux">Rejoignez AgriConnect : chaque partenaire est lié par un contrat.</p>
+      <div class="titre-page"><div><h1>Créer un compte</h1><p>Rejoignez AgriConnect : chaque partenaire est lié par un contrat.</p></div></div>
       <form id="form-inscription" class="formulaire" novalidate>
-        <fieldset class="champ">
-          <legend>Je suis…</legend>
-          <div class="tuiles tuiles--4" id="choix-role"></div>
-        </fieldset>
-        <div class="ligne-champs">
-          <div class="champ"><label for="prenom">Prénom</label><input id="prenom" type="text" autocomplete="given-name" required></div>
-          <div class="champ"><label for="nom">Nom</label><input id="nom" type="text" autocomplete="family-name" required></div>
+        <div class="grille-2 grille-2--large">
+          <div class="carte formulaire">
+            <fieldset class="champ">
+              <legend>Je suis…</legend>
+              <div class="tuiles tuiles--4" id="choix-role"></div>
+            </fieldset>
+            <div class="ligne-champs">
+              <div class="champ"><label for="prenom">Prénom</label><input id="prenom" type="text" autocomplete="given-name" required></div>
+              <div class="champ"><label for="nom">Nom</label><input id="nom" type="text" autocomplete="family-name" required></div>
+            </div>
+            <div class="champ">
+              <label for="telephone">Téléphone</label>
+              <input id="telephone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="77 123 45 67" required>
+              <p class="aide">9 chiffres, sans l’indicatif +221.</p>
+            </div>
+            <div id="champs-role"></div>
+            <div class="ligne-champs">
+              <div class="champ"><label for="email">E-mail</label><input id="email" type="email" autocomplete="email" required></div>
+              <div class="champ">
+                <label for="mdp">Mot de passe</label>
+                <input id="mdp" type="password" autocomplete="new-password" minlength="6" required>
+                <p class="aide">6 caractères au minimum.</p>
+              </div>
+            </div>
+          </div>
+          <div class="carte formulaire">
+            <div class="encadre" id="contrat"></div>
+            <label class="case"><input type="checkbox" id="accepte" required><span id="libelle-accepte">J’accepte le contrat ci-dessus</span></label>
+            <p class="erreur cache" id="erreur-formulaire" role="alert"></p>
+            <button class="btn btn--bloc" type="submit">Créer mon compte</button>
+            <p class="centre" style="margin-bottom: 0">Déjà inscrit ? <a href="connexion.html">Se connecter</a></p>
+          </div>
         </div>
-        <div class="champ">
-          <label for="telephone">Téléphone</label>
-          <input id="telephone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="77 123 45 67" required>
-          <p class="aide">9 chiffres, sans l’indicatif +221.</p>
-        </div>
-        <div id="champs-role"></div>
-        <div class="champ"><label for="email">E-mail</label><input id="email" type="email" autocomplete="email" required></div>
-        <div class="champ">
-          <label for="mdp">Mot de passe</label>
-          <input id="mdp" type="password" autocomplete="new-password" minlength="6" required>
-          <p class="aide">6 caractères au minimum.</p>
-        </div>
-        <div class="encadre" id="contrat"></div>
-        <label class="case"><input type="checkbox" id="accepte" required><span id="libelle-accepte">J’accepte le contrat ci-dessus</span></label>
-        <p class="erreur cache" id="erreur-formulaire" role="alert"></p>
-        <button class="btn btn--bloc" type="submit">Créer mon compte</button>
-        <p class="centre">Déjà inscrit ? <a href="connexion.html">Se connecter</a></p>
       </form>
     </div>
   </main>

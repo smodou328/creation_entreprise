@@ -37,53 +37,60 @@ if (!lot) {
 
   zone.innerHTML = `
     <h1>Commander</h1>
-    <div class="carte section resume-lot">
-      <img src="${esc(urlPhoto(lot.photos?.[0]))}" alt="">
-      <div><h2>${esc(nom)}</h2><p class="prix">${formatFCFA(lot.prix_vente_unitaire)} <span class="petit texte-doux">/ ${unite}</span></p>
-        <p class="petit texte-doux">${formatQuantite(lot.quantite_disponible, lot.unite)} disponible(s) · ${esc(lot.point_relais_commune)}</p></div>
-    </div>
     <form id="form-commande" class="formulaire" novalidate>
-      <div class="champ">
-        <label for="quantite">Quantité (${unite === 'kg' ? 'en kg' : 'en sacs'})</label>
-        <div class="quantite">
-          <button type="button" data-pas="-1" aria-label="Moins">−</button>
-          <input id="quantite" type="number" inputmode="numeric" min="1" max="${lot.quantite_disponible}" value="${Math.min(unite === 'kg' ? 50 : 1, lot.quantite_disponible)}">
-          <button type="button" data-pas="1" aria-label="Plus">+</button>
+      <div class="grille-2 grille-2--large">
+        <div class="carte formulaire">
+          <div class="champ">
+            <label for="quantite">Quantité (${unite === 'kg' ? 'en kg' : 'en sacs'})</label>
+            <div class="quantite">
+              <button type="button" data-pas="-1" aria-label="Moins">−</button>
+              <input id="quantite" type="number" inputmode="numeric" min="1" max="${lot.quantite_disponible}" value="${Math.min(unite === 'kg' ? 50 : 1, lot.quantite_disponible)}">
+              <button type="button" data-pas="1" aria-label="Plus">+</button>
+            </div>
+            <p class="aide" id="aide-quantite"></p>
+          </div>
+
+          <fieldset class="champ">
+            <legend>Réception</legend>
+            <div class="tuiles">
+              <label class="tuile"><input type="radio" name="mode" value="point_retrait" checked>${icone('magasin')}<span>Point de retrait</span><small>par défaut</small></label>
+              <label class="tuile" ${zones.length ? '' : 'aria-disabled="true"'}><input type="radio" name="mode" value="domicile" ${zones.length ? '' : 'disabled'}>${icone('accueil')}<span>À mon adresse</span><small>${zones.length ? 'zones couvertes' : 'pas encore disponible'}</small></label>
+            </div>
+          </fieldset>
+
+          <div id="bloc-retrait" class="champ">
+            <label for="point_retrait">Point de retrait</label>
+            <select id="point_retrait">${(retraits || []).map((p) => `<option value="${p.id}">${esc(p.nom)} — ${esc(p.commune)}${p.horaires ? ` (${esc(p.horaires)})` : ''}</option>`).join('')}</select>
+          </div>
+
+          <div id="bloc-domicile" class="cache formulaire">
+            <div class="champ"><label for="zone">Zone couverte</label>
+              <select id="zone">${zones.map((z) => `<option value="${esc(z)}">${esc(z)}</option>`).join('')}</select></div>
+            <div class="champ"><label for="adresse">Adresse de livraison</label>
+              <textarea id="adresse" placeholder="Quartier, rue, repère (ex. en face de la pharmacie)"></textarea></div>
+            <label class="case"><input type="checkbox" id="adresse-ok"><span>Je confirme que cette adresse est exacte et accessible</span></label>
+          </div>
+
+          <div class="champ"><label for="creneau">Créneau de réception</label>
+            <select id="creneau">${creneauxProposes().map((c) => `<option>${esc(c)}</option>`).join('')}</select></div>
         </div>
-        <p class="aide" id="aide-quantite"></p>
-      </div>
 
-      <fieldset class="champ">
-        <legend>Réception</legend>
-        <div class="tuiles">
-          <label class="tuile"><input type="radio" name="mode" value="point_retrait" checked>${icone('magasin')}<span>Point de retrait</span><small>par défaut</small></label>
-          <label class="tuile" ${zones.length ? '' : 'aria-disabled="true"'}><input type="radio" name="mode" value="domicile" ${zones.length ? '' : 'disabled'}>${icone('accueil')}<span>À mon adresse</span><small>${zones.length ? 'zones couvertes' : 'pas encore disponible'}</small></label>
+        <div class="formulaire">
+          <div class="carte resume-lot">
+            <img src="${esc(urlPhoto(lot.photos?.[0]))}" alt="">
+            <div><h2>${esc(nom)}</h2><p class="prix">${formatFCFA(lot.prix_vente_unitaire)} <span class="petit texte-doux">/ ${unite}</span></p>
+              <p class="petit texte-doux">${formatQuantite(lot.quantite_disponible, lot.unite)} disponible(s) · ${esc(lot.point_relais_commune)}</p></div>
+          </div>
+
+          <div class="carte">
+            <h2>Estimation</h2>
+            <ul class="recap" id="recap"></ul>
+            <p class="petit texte-doux" style="margin-top:8px">Le prix du transport est confirmé dans le devis, après l’acceptation d’un livreur. Vous payez ensuite par Wave ou Orange Money, avant tout achat au producteur.</p>
+          </div>
+
+          <button class="btn btn--accent btn--bloc" type="submit">Commander</button>
         </div>
-      </fieldset>
-
-      <div id="bloc-retrait" class="champ">
-        <label for="point_retrait">Point de retrait</label>
-        <select id="point_retrait">${(retraits || []).map((p) => `<option value="${p.id}">${esc(p.nom)} — ${esc(p.commune)}${p.horaires ? ` (${esc(p.horaires)})` : ''}</option>`).join('')}</select>
       </div>
-
-      <div id="bloc-domicile" class="cache formulaire">
-        <div class="champ"><label for="zone">Zone couverte</label>
-          <select id="zone">${zones.map((z) => `<option value="${esc(z)}">${esc(z)}</option>`).join('')}</select></div>
-        <div class="champ"><label for="adresse">Adresse de livraison</label>
-          <textarea id="adresse" placeholder="Quartier, rue, repère (ex. en face de la pharmacie)"></textarea></div>
-        <label class="case"><input type="checkbox" id="adresse-ok"><span>Je confirme que cette adresse est exacte et accessible</span></label>
-      </div>
-
-      <div class="champ"><label for="creneau">Créneau de réception</label>
-        <select id="creneau">${creneauxProposes().map((c) => `<option>${esc(c)}</option>`).join('')}</select></div>
-
-      <div class="carte">
-        <h2>Estimation</h2>
-        <ul class="recap" id="recap"></ul>
-        <p class="petit texte-doux" style="margin-top:8px">Le prix du transport est confirmé dans le devis, après l’acceptation d’un livreur. Vous payez ensuite par Wave ou Orange Money, avant tout achat au producteur.</p>
-      </div>
-
-      <button class="btn btn--accent btn--bloc" type="submit">Commander</button>
     </form>`;
 
   const form = document.getElementById('form-commande');
