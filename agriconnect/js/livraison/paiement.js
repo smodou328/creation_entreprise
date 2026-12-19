@@ -16,6 +16,7 @@ import { icone } from '../commun/icones.js';
 import { etatVide, afficherErreur, afficherMessage, ouvrirFenetre } from '../commun/ui.js';
 import { MOYENS_PAIEMENT, nomProduit } from '../commun/statuts.js';
 import { demarrerCompteARebours } from './compte-a-rebours.js';
+import { ouvrirRecuModal } from './recu.js';
 
 const profil = await exigerRole(['client']);
 afficherLayout(profil);
@@ -57,46 +58,6 @@ function qrSimuleSVG(texte) {
   return `<svg viewBox="0 0 ${n} ${n}" role="img" aria-label="QR code Wave simulé">${carres.join('')}</svg>`;
 }
 
-function imprimerRecu({ reference, refTxn, dateStr, moyen, tel, produit, quantite, unite, prixProduits, prixTransport, total, code, lieu, creneau }) {
-  const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Reçu ${esc(reference)} — AgriConnect</title>
-    <style>
-      body { font-family: Arial, sans-serif; color: #1b241d; max-width: 480px; margin: 24px auto; font-size: 13px; }
-      h1 { color: #1B5E20; margin: 0 0 4px; font-size: 20px; }
-      .badge { display: inline-block; padding: 3px 8px; border-radius: 99px; background: #fef3c7; color: #92400e; font-size: 11px; font-weight: 700; margin-bottom: 12px; }
-      table { width: 100%; border-collapse: collapse; margin: 12px 0; }
-      td { padding: 6px 0; border-bottom: 1px dashed #d7ded8; }
-      td:last-child { text-align: right; font-weight: 600; }
-      .total td { border-top: 2px solid #1b241d; border-bottom: 0; font-size: 16px; font-weight: 700; padding-top: 10px; }
-      .code { text-align: center; padding: 12px; border: 2px solid #1B5E20; border-radius: 8px; margin-top: 16px; }
-      .code strong { display: block; font-size: 28px; letter-spacing: 8px; color: #1B5E20; margin-top: 4px; }
-    </style></head><body>
-    <h1>AgriConnect — Reçu de paiement</h1>
-    <span class="badge">PAIEMENT SIMULÉ (DÉMONSTRATION)</span>
-    <table>
-      <tr><td>Commande</td><td>${esc(reference)}</td></tr>
-      <tr><td>Transaction</td><td>${esc(refTxn)}</td></tr>
-      <tr><td>Date</td><td>${esc(dateStr)}</td></tr>
-      <tr><td>Opérateur</td><td>${esc(MOYENS_PAIEMENT[moyen] || moyen)} (simulé)</td></tr>
-      <tr><td>Numéro débité</td><td>${esc(formatTelephone(`221${tel}`))}</td></tr>
-      <tr><td>Produit</td><td>${esc(produit)} · ${esc(formatQuantite(quantite, unite))}</td></tr>
-      <tr><td>Marchandise</td><td>${esc(formatFCFA(prixProduits))}</td></tr>
-      <tr><td>Transport</td><td>${esc(formatFCFA(prixTransport))}</td></tr>
-      <tr class="total"><td>Total payé</td><td>${esc(formatFCFA(total))}</td></tr>
-    </table>
-    <p><strong>Réception :</strong> ${lieu}<br><strong>Créneau :</strong> ${esc(creneau)}</p>
-    <div class="code">Code secret de retrait (à remettre au livreur)<strong>${esc(code)}</strong></div>
-  </body></html>`;
-  const cadre = document.createElement('iframe');
-  cadre.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
-  document.body.appendChild(cadre);
-  cadre.contentDocument.open();
-  cadre.contentDocument.write(html);
-  cadre.contentDocument.close();
-  cadre.contentWindow.focus();
-  cadre.contentWindow.print();
-  setTimeout(() => cadre.remove(), 2000);
-}
-
 if (!c) {
   etatVide(zone, 'Commande introuvable.', `<a class="btn" href="${RACINE}commandes.html">Mes commandes</a>`);
 } else if (c.statut !== 'devis_envoye') {
@@ -105,7 +66,8 @@ if (!c) {
     : 'Cette commande n’attend pas de paiement.',
   `<a class="btn" href="${RACINE}commandes.html?commande=${encodeURIComponent(c.id)}">Voir la commande</a>`, 'info');
 } else {
-  const lieu = c.mode_reception === 'domicile' ? `${esc(c.zone)} — ${esc(c.adresse)}` : `${esc(c.retrait_nom)}, ${esc(c.retrait_commune)}`;
+  const lieuTexte = c.mode_reception === 'domicile' ? `À domicile — ${c.zone} : ${c.adresse}` : `${c.retrait_nom}, ${c.retrait_commune}`;
+  const lieu = esc(lieuTexte);
   const produitNom = nomProduit(c.produit);
 
   function afficherFormulaire(erreurSimulation = '') {
@@ -328,8 +290,8 @@ if (!c) {
         <button class="btn btn--texte btn--petit" type="button" id="copier-code">Copier le code</button>
         <p class="petit texte-doux">Conservez ce code : vous le remettrez au livreur à la réception. Il reste visible dans « Mes commandes ».</p>
         <div class="actions actions--colonne" style="width:100%">
+          <button class="btn btn--accent btn--bloc" type="button" id="voir-recu">${icone('commandes')}Voir le reçu de paiement</button>
           <a class="btn btn--bloc" href="${RACINE}commandes.html?commande=${encodeURIComponent(c.id)}">Suivre ma commande</a>
-          <button class="btn btn--secondaire btn--bloc" type="button" id="imprimer-recu">Imprimer / Télécharger le reçu</button>
         </div>
       </div>`;
 
@@ -342,12 +304,25 @@ if (!c) {
       }
     });
 
-    document.getElementById('imprimer-recu').addEventListener('click', () => {
-      imprimerRecu({
-        reference: r.reference, refTxn, dateStr, moyen, tel,
-        produit: produitNom, quantite: c.quantite, unite: c.unite,
-        prixProduits: c.prix_produits, prixTransport: c.prix_transport,
-        total: c.total_livre, code: r.code, lieu, creneau: c.creneau
+    document.getElementById('voir-recu').addEventListener('click', () => {
+      ouvrirRecuModal({
+        reference: r.reference,
+        refTxn,
+        dateStr,
+        moyen,
+        tel: `221${tel}`,
+        acheteur: `${profil.prenom || ''} ${profil.nom || ''}`.trim(),
+        produit: produitNom,
+        quantite: c.quantite,
+        unite: c.unite,
+        poidsKg: c.poids_kg,
+        prixProduits: c.prix_produits,
+        prixTransport: c.prix_transport,
+        total: c.total_livre,
+        code: r.code,
+        lieu: lieuTexte,
+        creneau: c.creneau,
+        statutLibelle: 'Payée'
       });
     });
   }

@@ -20,17 +20,42 @@
   <main id="contenu" class="page">
 
     <section class="hero">
-      <div class="hero__contenu">
-        <h1>Du champ à votre table, <em>en toute confiance</em></h1>
-        <p>Des lots agricoles vérifiés par un point relais, payés avant l’achat au producteur et livrés par des transporteurs partenaires, avec un suivi jusqu’à la réception.</p>
-        <form class="hero__recherche" action="catalogue.html" role="search">
-          <label class="sr-only" for="q-accueil">Rechercher un produit</label>
-          <input id="q-accueil" name="q" type="search" placeholder="Oignon, mil, arachide…">
-          <button class="btn btn--accent" type="submit">Rechercher</button>
-        </form>
-        <div class="actions" id="actions-hero">
-          <a class="btn btn--secondaire" href="catalogue.html">Voir le catalogue</a>
-          <a class="btn btn--secondaire" href="inscription.html">Devenir partenaire</a>
+      <div class="hero__grille">
+        <div class="hero__contenu">
+          <span class="hero__badge"><i></i>En direct · Axe Niayes → Dakar</span>
+          <h1>Du champ à votre table, <em>en toute confiance</em></h1>
+          <p>Des lots agricoles vérifiés par un point relais, payés avant l’achat au producteur et livrés par des transporteurs partenaires, avec un suivi jusqu’à la réception.</p>
+          <form class="hero__recherche" action="catalogue.html" role="search">
+            <label class="sr-only" for="q-accueil">Rechercher un produit</label>
+            <input id="q-accueil" name="q" type="search" placeholder="Oignon, tomate, pomme de terre, arachide…">
+            <button class="btn btn--accent" type="submit">Rechercher</button>
+          </form>
+          <div class="hero__raccourcis" aria-label="Recherches populaires">
+            <a href="catalogue.html?produit=oignon">Oignon</a>
+            <a href="catalogue.html?produit=tomate">Tomate</a>
+            <a href="catalogue.html?produit=pomme_de_terre">Pomme de terre</a>
+            <a href="catalogue.html?produit=carotte">Carotte</a>
+            <a href="catalogue.html?produit=arachide">Arachide</a>
+            <a href="catalogue.html?produit=riz_local">Riz local</a>
+          </div>
+          <div class="actions" id="actions-hero">
+            <a class="btn btn--secondaire" href="catalogue.html">Voir le catalogue</a>
+            <a class="btn btn--secondaire" href="inscription.html">Devenir partenaire</a>
+          </div>
+        </div>
+        <div class="hero__mosaique" aria-label="Aperçu du circuit AgriConnect">
+          <figure class="hero__photo hero__photo--grande">
+            <img src="img/produits/controle.jpg" alt="Contrôle qualité et pesée des sacs au point relais" width="800" height="600">
+            <figcaption>Pesée &amp; contrôle au point relais</figcaption>
+          </figure>
+          <figure class="hero__photo">
+            <img src="img/produits/tomate.jpg" alt="Tomates fraîches récoltées dans les Niayes" width="400" height="300">
+            <figcaption>Produits frais vérifiés</figcaption>
+          </figure>
+          <figure class="hero__photo">
+            <img src="img/produits/livraison.jpg" alt="Livraison suivie jusqu’au point de retrait" width="400" height="300">
+            <figcaption>Livraison avec code secret</figcaption>
+          </figure>
         </div>
       </div>
     </section>
@@ -49,6 +74,21 @@
           <p id="resume-catalogue" style="font-style: normal">Oignons, pommes de terre, tomates, carottes, céréales et légumineuses vérifiés par nos points relais.</p>
         </div>
         <a class="btn btn--accent" href="catalogue.html" id="btn-voir-catalogue">Voir le catalogue</a>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="titre-simulateur">
+      <div class="carte simulateur" id="simulateur-accueil">
+        <div class="simulateur__entete">
+          <div>
+            <h2 id="titre-simulateur" style="margin-bottom: 4px">Estimez votre prix livré en direct</h2>
+            <p class="petit texte-doux" style="margin: 0">Calculé à partir des vrais lots disponibles et de la grille de transport officielle.</p>
+          </div>
+          <span class="badge badge--succes">Tarifs en direct</span>
+        </div>
+        <div class="simulateur__grille" id="corps-simulateur">
+          <div class="chargement">Chargement du simulateur…</div>
+        </div>
       </div>
     </section>
 
@@ -74,6 +114,11 @@
     </section>
 
     <section class="section atouts" id="atouts" aria-label="Nos engagements"></section>
+
+    <section class="section" aria-labelledby="titre-faq">
+      <div class="section__entete"><h2 id="titre-faq">Questions fréquentes</h2></div>
+      <div class="faq-liste" id="faq-accueil"></div>
+    </section>
 
     <section class="section bande-cta">
       <div>

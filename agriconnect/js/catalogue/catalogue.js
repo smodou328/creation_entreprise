@@ -9,7 +9,7 @@ import { getProfil } from '../commun/auth.js';
 import { afficherLayout } from '../commun/layout.js';
 import { esc } from '../commun/format.js';
 import { icone } from '../commun/icones.js';
-import { etatVide, afficherChargement } from '../commun/ui.js';
+import { etatVide, afficherSquelettes } from '../commun/ui.js';
 import { PRODUITS } from '../commun/statuts.js';
 import { renderCarteLot } from './carte-lot.js';
 
@@ -73,7 +73,7 @@ function majAdresse() {
 let requeteEnCours = 0;
 async function charger() {
   const numero = ++requeteEnCours;
-  afficherChargement(zone);
+  afficherSquelettes(zone, 6);
   majAdresse();
 
   let req = supabase.from('v_catalogue').select('*', { count: 'exact' });

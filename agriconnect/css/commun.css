@@ -70,7 +70,9 @@ a:hover { color: var(--color-agri-vert); }
   justify-content: space-between;
   gap: 6px;
   padding: 8px 10px;
-  background: var(--color-agri-blanc);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--color-agri-bordure);
   min-height: 56px;
 }
@@ -143,8 +145,22 @@ a:hover { color: var(--color-agri-vert); }
   font-weight: 500;
   text-decoration: none;
 }
-.puce-compte span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.puce-compte span:not(.avatar-initiales) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .puce-compte svg { width: 20px; height: 20px; flex-shrink: 0; }
+.avatar-initiales {
+  display: inline-grid;
+  place-items: center;
+  width: 30px; height: 30px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--color-agri-vert), var(--color-agri-vert-clair));
+  color: var(--color-agri-blanc);
+  font-family: var(--font-titre);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.nav-compte .avatar-initiales { width: 34px; height: 34px; font-size: 13px; }
 .btn-deconnexion-mobile {
   display: inline-grid;
   place-items: center;
@@ -329,9 +345,15 @@ body.menu-ouvert .nav-voile {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--espace-3);
+  gap: var(--espace-2) var(--espace-3);
   margin-bottom: var(--espace-4);
+}
+.titre-page > div:first-child { margin-right: auto; }
+.titre-page__actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-2);
 }
 .titre-page h1 { margin: 0; }
 .titre-page p { margin: var(--espace-1) 0 0; color: var(--color-agri-texte-doux); }
@@ -519,7 +541,8 @@ body.avec-sidebar .pied { display: none; }
   border: 1px solid var(--color-agri-bordure);
   border-radius: var(--rayon);
   padding: var(--espace-4);
-  box-shadow: 0 2px 8px var(--color-agri-ombre);
+  box-shadow: 0 2px 10px var(--color-agri-ombre);
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
 }
 .carte + .carte { margin-top: var(--espace-3); }
 .carte__titre {
@@ -1048,12 +1071,12 @@ td.nombre, th.nombre { text-align: right; font-variant-numeric: tabular-nums; }
   body.menu-ouvert .nav-voile { display: none; }
   .page { padding: var(--espace-5) var(--marge-page) var(--espace-7); }
 
-  /* Visiteur sur ordinateur : Accueil et Catalogue au même niveau que Connexion dans l'en-tête */
+  /* Visiteur sur ordinateur : Accueil et Catalogue juste à côté de Connexion à droite */
   .nav-inline {
     display: flex;
     align-items: center;
     gap: var(--espace-2);
-    margin: 0 auto 0 var(--espace-5);
+    margin: 0 var(--espace-2) 0 auto;
   }
   .nav-inline a {
     display: inline-flex;
@@ -1106,7 +1129,8 @@ td.nombre, th.nombre { text-align: right; font-variant-numeric: tabular-nums; }
   .grille-cartes { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
   .indicateurs { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
   .messages { bottom: var(--espace-5); }
-  body.avec-sidebar .messages { left: calc(var(--largeur-sidebar) + var(--espace-4)); right: var(--espace-4); }
+  body.avec-sidebar .messages,
+  body.avec-sidebar .alerte-install { left: calc(var(--largeur-sidebar) + var(--espace-4)); right: var(--espace-4); }
   h1 { font-size: 30px; }
 }
 
@@ -1200,3 +1224,235 @@ td.nombre, th.nombre { text-align: right; font-variant-numeric: tabular-nums; }
 }
 .contrat-articles p { margin: 0 0 var(--espace-2); }
 .contrat-articles p:last-child { margin-bottom: 0; }
+
+/* Champ mot de passe avec bouton œil */
+.champ-mdp { position: relative; display: flex; align-items: center; }
+.champ-mdp input { padding-right: 48px; }
+.btn-oeil {
+  position: absolute;
+  right: 4px;
+  display: inline-grid;
+  place-items: center;
+  width: 40px; height: 40px;
+  border: 0;
+  border-radius: var(--rayon-petit);
+  background: transparent;
+  color: var(--color-agri-texte-doux);
+  cursor: pointer;
+}
+.btn-oeil:hover { background: var(--color-agri-vert-tres-pale); color: var(--color-agri-vert); }
+.btn-oeil svg { width: 20px; height: 20px; }
+
+/* Visionneuse photo plein écran (Lightbox) */
+.galerie__principale img, .photos-apercu img, .hero__mosaique img, [data-lightbox] { cursor: zoom-in; }
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--espace-5);
+  background: rgba(15, 23, 20, 0.88);
+  backdrop-filter: blur(6px);
+  animation: apparait 0.18s ease-out;
+}
+.lightbox__fermer {
+  position: fixed;
+  top: 16px; right: 16px;
+  display: inline-grid;
+  place-items: center;
+  width: 44px; height: 44px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  cursor: pointer;
+}
+.lightbox__fermer:hover { background: rgba(255, 255, 255, 0.25); }
+.lightbox__fermer svg { width: 22px; height: 22px; }
+.lightbox__cadre { margin: 0; max-width: min(960px, 92vw); max-height: 88vh; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.lightbox__cadre img { max-width: 100%; max-height: 80vh; border-radius: var(--rayon); object-fit: contain; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45); cursor: default; }
+.lightbox__cadre figcaption { color: rgba(255, 255, 255, 0.9); font-size: 14px; text-align: center; }
+
+/* Pastille « En direct » (Realtime actif) */
+.pastille-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: var(--rayon-rond);
+  background: var(--color-agri-vert-pale);
+  color: var(--color-agri-vert);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.entete-point .pastille-live { background: rgba(255, 255, 255, 0.18); color: var(--color-agri-blanc); }
+.pastille-live i {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
+  animation: pulseLive 1.8s infinite;
+}
+@keyframes pulseLive {
+  0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+  70% { box-shadow: 0 0 0 8px rgba(34, 197, 94, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+}
+
+/* Squelettes de chargement animés (Shimmer) */
+.squelette-carte {
+  overflow: hidden;
+  border-radius: var(--rayon);
+  background: var(--color-agri-blanc);
+  border: 1px solid var(--color-agri-bordure);
+}
+.squelette-corps { padding: var(--espace-3) var(--espace-4) var(--espace-4); display: grid; gap: 10px; }
+.squelette {
+  border-radius: 6px;
+  background: linear-gradient(90deg, #e8efe6 25%, #f4f8f3 50%, #e8efe6 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite linear;
+}
+.squelette--img { aspect-ratio: 4 / 3; border-radius: 0; }
+.squelette--titre { height: 20px; width: 65%; }
+.squelette--prix { height: 24px; width: 45%; }
+.squelette--ligne { height: 14px; width: 90%; }
+.squelette--court { width: 60%; }
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* Barre de progression 5 étapes (Stepper) */
+.stepper {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  list-style: none;
+  margin: 0;
+  padding: var(--espace-3) var(--espace-2);
+  border-radius: var(--rayon-petit);
+  background: var(--color-agri-vert-tres-pale);
+  border: 1px solid var(--color-agri-bordure);
+}
+.stepper li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  text-align: center;
+  color: var(--color-agri-texte-doux);
+}
+.stepper li::before {
+  content: "";
+  position: absolute;
+  top: 13px;
+  left: -50%;
+  right: 50%;
+  height: 2px;
+  background: var(--color-agri-bordure);
+  z-index: 0;
+}
+.stepper li:first-child::before { display: none; }
+.stepper li.est-faite::before, .stepper li.est-active::before { background: var(--color-agri-vert-clair); }
+.stepper__point {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  background: var(--color-agri-blanc);
+  border: 2px solid var(--color-agri-bordure);
+  font-family: var(--font-titre);
+  font-size: 12px;
+  font-weight: 700;
+}
+.stepper__point svg { width: 15px; height: 15px; }
+.stepper li.est-faite .stepper__point { background: var(--color-agri-vert); border-color: var(--color-agri-vert); color: var(--color-agri-blanc); }
+.stepper li.est-active .stepper__point { background: var(--color-agri-accent); border-color: var(--color-agri-accent); color: var(--color-agri-texte); box-shadow: 0 0 0 4px var(--color-agri-accent-pale); }
+.stepper li.est-faite .stepper__nom, .stepper li.est-active .stepper__nom { color: var(--color-agri-texte); font-weight: 600; }
+.stepper__nom { font-size: 11px; line-height: 1.2; }
+@media (min-width: 640px) { .stepper__nom { font-size: 12.5px; } }
+
+/* Alerte flottante d'installation PWA (uniquement sur l'accueil au scroll) */
+.alerte-install {
+  position: fixed;
+  left: var(--espace-3);
+  right: var(--espace-3);
+  bottom: var(--espace-3);
+  z-index: 55;
+  max-width: 540px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--espace-3);
+  padding: 12px 14px;
+  border-radius: var(--rayon);
+  background: var(--color-agri-vert);
+  color: var(--color-agri-blanc);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 14px 36px rgba(17, 45, 22, 0.28);
+  animation: alerteInstallEntree 0.28s ease-out;
+}
+.alerte-install__icone {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--color-agri-blanc);
+}
+.alerte-install__icone img { width: 32px; height: 32px; }
+.alerte-install__texte {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.alerte-install__texte strong {
+  font-family: var(--font-titre);
+  font-size: 14.5px;
+  line-height: 1.2;
+}
+.alerte-install__texte span {
+  font-size: 12.5px;
+  opacity: 0.9;
+  line-height: 1.3;
+}
+.alerte-install__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.alerte-install__actions .btn {
+  min-height: 38px;
+  padding: 0 14px;
+  font-size: 13.5px;
+}
+.alerte-install__fermer {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--color-agri-blanc);
+  cursor: pointer;
+}
+.alerte-install__fermer:hover { background: rgba(255, 255, 255, 0.26); }
+.alerte-install__fermer svg { width: 18px; height: 18px; }
+@media (max-width: 460px) {
+  .alerte-install { flex-wrap: wrap; gap: 10px; }
+  .alerte-install__actions { width: 100%; justify-content: flex-end; }
+  .alerte-install__actions .btn { flex: 1; }
+}
+@keyframes alerteInstallEntree {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}

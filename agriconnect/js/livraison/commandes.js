@@ -10,12 +10,13 @@ import { exigerRole } from '../commun/auth.js';
 import { afficherLayout, majCompteur } from '../commun/layout.js';
 import { esc, formatFCFA, formatQuantite, formatDate, formatDateHeure, formatPoids } from '../commun/format.js';
 import { icone } from '../commun/icones.js';
-import { etatVide, afficherErreur, afficherMessage, confirmer, ouvrirFenetre, activerOnglets } from '../commun/ui.js';
+import { etatVide, afficherErreur, afficherMessage, confirmer, ouvrirFenetre, activerOnglets, barreProgression } from '../commun/ui.js';
 import { STATUTS_COMMANDE, MOYENS_PAIEMENT, TYPES_INCIDENT, badge, nomProduit, imageProduit } from '../commun/statuts.js';
 import { ecouterTempsReel } from '../commun/temps-reel.js';
 import { urlPhoto, urlsPhotosPrivees, champPhotos, envoyerPhotos } from '../relais/photos.js';
 import { ouvrirNotation } from '../catalogue/notation.js';
 import { demarrerCompteARebours, arreterTousLesComptes } from './compte-a-rebours.js';
+import { ouvrirRecuModal } from './recu.js';
 
 const profil = await exigerRole(['client']);
 afficherLayout(profil);
@@ -129,10 +130,14 @@ function enTete(c) {
     </summary>`;
 }
 
-function lieu(c) {
+function lieuTexte(c) {
   return c.mode_reception === 'domicile'
-    ? `À domicile — ${esc(c.zone)} : ${esc(c.adresse)}`
-    : `${esc(c.retrait_nom || 'Point de retrait')}${c.retrait_commune ? `, ${esc(c.retrait_commune)}` : ''}`;
+    ? `À domicile — ${c.zone} : ${c.adresse}`
+    : `${c.retrait_nom || 'Point de retrait'}${c.retrait_commune ? `, ${c.retrait_commune}` : ''}`;
+}
+
+function lieu(c) {
+  return esc(lieuTexte(c));
 }
 
 function blocDevis(c) {
@@ -153,6 +158,8 @@ function blocDevis(c) {
 
 function corps(c) {
   const morceaux = [];
+  const prog = barreProgression(c.statut);
+  if (prog) morceaux.push(prog);
   if (c.statut === 'en_attente_livreur') {
     morceaux.push(`<div class="encadre"><p>${icone('camion', 'sr-only')}<strong>Recherche d’un livreur partenaire</strong> sur la route, au tarif de la grille.</p>
       <p class="petit texte-doux">Quantité réservée jusqu’au ${formatDateHeure(c.reservation_expire_le)}. Vous recevrez le devis dès qu’un livreur accepte.</p>
@@ -208,6 +215,7 @@ function corps(c) {
       : `<button class="btn btn--secondaire" type="button" data-action="contester" data-id="${c.id}">Contester avec photos</button>`);
   }
   if (c.paye_le) {
+    actions.push(`<button class="btn btn--secondaire" type="button" data-action="recu" data-id="${c.id}">${icone('commandes')}Voir le reçu</button>`);
     actions.push(`<button class="btn btn--texte" type="button" data-action="facture" data-id="${c.id}">Facture (PDF)</button>`);
   }
   if (actions.length) morceaux.push(`<div class="actions">${actions.join('')}</div>`);
@@ -299,6 +307,40 @@ liste.addEventListener('click', async (e) => {
 
   if (b.dataset.action === 'noter') ouvrirNotation(c, charger);
   if (b.dataset.action === 'facture') imprimerFacture(c);
+  if (b.dataset.action === 'recu') {
+    const [{ data: mvt }, { data: codeLigne }] = await Promise.all([
+      supabase.from('mouvements')
+        .select('reference, created_at')
+        .eq('commande_id', c.id)
+        .eq('type', 'paiement_client')
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+      ['payee', 'en_transport', 'livree', 'deposee_point_retrait'].includes(c.statut)
+        ? supabase.from('codes_retrait').select('code').eq('commande_id', c.id).maybeSingle()
+        : Promise.resolve({ data: null })
+    ]);
+    const prefixe = c.moyen_paiement === 'wave' ? 'WAV' : c.moyen_paiement === 'orange_money' ? 'OM' : 'REC';
+    ouvrirRecuModal({
+      reference: c.reference,
+      refTxn: mvt?.reference || `${prefixe}-${c.reference.replace(/[^A-Z0-9]/gi, '').slice(-8)}`,
+      dateStr: formatDateHeure(mvt?.created_at || c.paye_le),
+      moyen: c.moyen_paiement,
+      tel: profil.telephone,
+      acheteur: `${profil.prenom || ''} ${profil.nom || ''}`.trim(),
+      produit: nomProduit(c.produit),
+      quantite: c.quantite,
+      unite: c.unite,
+      poidsKg: c.poids_kg,
+      prixProduits: c.prix_produits,
+      prixTransport: c.prix_transport,
+      total: c.total_livre,
+      code: codeLigne?.code || '',
+      lieu: lieuTexte(c),
+      creneau: c.creneau,
+      statutLibelle: STATUTS_COMMANDE[c.statut]?.libelle || c.statut
+    });
+  }
 
   if (b.dataset.action === 'contester') {
     const { element, fermer } = ouvrirFenetre(`

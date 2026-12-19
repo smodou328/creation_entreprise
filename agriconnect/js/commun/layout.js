@@ -9,7 +9,7 @@ import { CONFIG_OK } from './config.js';
 import { deconnecter, accueilDuRole } from './auth.js';
 import { esc } from './format.js';
 import { icone } from './icones.js';
-import { ouvrirFenetre } from './ui.js';
+import { ouvrirFenetre, activerBoutonsMdp, activerLightbox } from './ui.js';
 import { ROLES, TYPES_CLIENT } from './statuts.js';
 
 const NAVIGATION = {
@@ -70,6 +70,11 @@ export function libelleRole(profil) {
   return ROLES[profil.role] || profil.role;
 }
 
+function initialesProfil(profil) {
+  const txt = `${profil?.prenom || ''} ${profil?.nom || ''}`.trim() || profil?.email || 'A';
+  return txt.split(/\s+/).map((m) => m[0]).slice(0, 2).join('').toUpperCase();
+}
+
 // compteurs : { commandes: 2, bons: 1, ... } → pastille sur l'onglet
 export function afficherLayout(profil, compteurs = {}) {
   const role = profil?.role || 'visiteur';
@@ -94,7 +99,7 @@ export function afficherLayout(profil, compteurs = {}) {
     ${profil ? '' : `<div class="nav-inline" role="navigation" aria-label="Navigation principale">${liensVisiteurInline}</div>`}
     <div class="entete__actions">
       ${profil
-        ? `<a class="puce-compte" href="${RACINE}profil.html" title="Mon profil">${icone('profil')}<span>${esc(profil.prenom || 'Mon compte')} · ${esc(libelleRole(profil))}</span></a>
+        ? `<a class="puce-compte" href="${RACINE}profil.html" title="Mon profil"><span class="avatar-initiales" aria-hidden="true">${esc(initialesProfil(profil))}</span><span>${esc(profil.prenom || 'Mon compte')} · ${esc(libelleRole(profil))}</span></a>
            <button class="btn-deconnexion-mobile" type="button" data-deconnexion aria-label="Se déconnecter" title="Se déconnecter">${icone('deconnexion')}</button>`
         : `<a class="btn btn--petit btn-entete" href="${RACINE}connexion.html">Connexion</a>
            <a class="btn btn--secondaire btn--petit btn-entete btn-inscrire-web" href="${RACINE}inscription.html">S’inscrire</a>
@@ -124,7 +129,7 @@ export function afficherLayout(profil, compteurs = {}) {
     <div class="nav-liens">${liens}${lienConnexionMenu}</div>
     <div class="nav-pied">
       ${profil
-        ? `<a class="nav-compte" href="${RACINE}profil.html" ${ici === '/profil' ? 'aria-current="page"' : ''}>${icone('profil')}<div><strong>${esc(profil.prenom || 'Mon compte')}</strong><small>${esc(libelleRole(profil))}</small></div></a>
+        ? `<a class="nav-compte" href="${RACINE}profil.html" ${ici === '/profil' ? 'aria-current="page"' : ''}><span class="avatar-initiales" aria-hidden="true">${esc(initialesProfil(profil))}</span><div><strong>${esc(profil.prenom || 'Mon compte')}</strong><small>${esc(libelleRole(profil))}</small></div></a>
            <button class="nav-deconnexion" type="button" data-deconnexion>${icone('deconnexion')}<span>Se déconnecter</span></button>`
         : `<a class="btn btn--bloc" href="${RACINE}inscription.html">Créer un compte</a>
            <p class="petit texte-doux centre" style="margin:4px 0 0">Acheteur, producteur, point relais ou livreur</p>`}
@@ -264,11 +269,25 @@ export function afficherLayout(profil, compteurs = {}) {
   }
 
   initialiserPWA();
-  afficherBoutonInstall();
+  activerBoutonsMdp();
+  activerLightbox();
 }
 
 let pwaInit = false;
 let inviteInstall = null;
+
+if (typeof window !== 'undefined' && location.protocol !== 'file:') {
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    inviteInstall = e;
+  });
+  window.addEventListener('appinstalled', () => {
+    inviteInstall = null;
+    try { localStorage.setItem('agri_pwa_installee', '1'); } catch {}
+    document.getElementById('alerte-install-pwa')?.remove();
+  });
+}
+
 function initialiserPWA() {
   if (pwaInit || location.protocol === 'file:') return;
   pwaInit = true;
@@ -277,30 +296,87 @@ function initialiserPWA() {
       navigator.serviceWorker.register(`${RACINE}sw.js`).catch(() => {});
     }, { once: true });
   }
-  window.addEventListener('beforeinstallprompt', (e) => {
-    e.preventDefault();
-    inviteInstall = e;
-    afficherBoutonInstall();
-  });
 }
 
-function afficherBoutonInstall() {
-  if (!inviteInstall || document.getElementById('btn-installer-pwa')) return;
-  const piedNav = document.querySelector('#navigation .nav-pied');
-  if (!piedNav) return;
-  const btn = document.createElement('button');
-  btn.id = 'btn-installer-pwa';
-  btn.type = 'button';
-  btn.className = 'btn btn--secondaire btn--petit btn--bloc';
-  btn.textContent = 'Installer l’application';
-  btn.addEventListener('click', async () => {
-    if (!inviteInstall) return;
-    inviteInstall.prompt();
-    await inviteInstall.userChoice.catch(() => {});
-    inviteInstall = null;
-    btn.remove();
-  });
-  piedNav.prepend(btn);
+function estAppInstallee() {
+  let deja = false;
+  try { deja = localStorage.getItem('agri_pwa_installee') === '1'; } catch {}
+  return window.matchMedia?.('(display-mode: standalone)').matches
+    || window.navigator.standalone === true
+    || deja;
+}
+
+// Alerte d'installation affichée uniquement sur l'accueil dès le premier scroll
+export function activerAlerteInstallAccueil() {
+  if (location.protocol === 'file:' || estAppInstallee()) return;
+  try {
+    if (sessionStorage.getItem('agri_install_ferme') === '1') return;
+  } catch {}
+
+  let affichee = false;
+  const afficher = () => {
+    if (affichee || estAppInstallee() || document.getElementById('alerte-install-pwa')) return;
+    affichee = true;
+    window.removeEventListener('scroll', surScroll);
+
+    const alerte = document.createElement('aside');
+    alerte.id = 'alerte-install-pwa';
+    alerte.className = 'alerte-install';
+    alerte.setAttribute('role', 'region');
+    alerte.setAttribute('aria-label', 'Installer l’application AgriConnect');
+    alerte.innerHTML = `
+      <div class="alerte-install__icone">
+        <img src="${RACINE}img/logo-picto.svg" alt="" width="34" height="34">
+      </div>
+      <div class="alerte-install__texte">
+        <strong>Installer l’application AgriConnect</strong>
+        <span>Accès rapide depuis votre écran d’accueil, même sur mobile.</span>
+      </div>
+      <div class="alerte-install__actions">
+        <button class="btn btn--accent btn--petit" type="button" id="btn-install-alerte">Installer</button>
+        <button class="alerte-install__fermer" type="button" id="btn-fermer-install" aria-label="Fermer l’alerte">${icone('croix')}</button>
+      </div>`;
+
+    const fermer = (memoriser = true) => {
+      alerte.remove();
+      if (memoriser) {
+        try { sessionStorage.setItem('agri_install_ferme', '1'); } catch {}
+      }
+    };
+
+    alerte.querySelector('#btn-fermer-install').addEventListener('click', () => fermer(true));
+    alerte.querySelector('#btn-install-alerte').addEventListener('click', async () => {
+      if (inviteInstall) {
+        inviteInstall.prompt();
+        const choix = await inviteInstall.userChoice.catch(() => null);
+        inviteInstall = null;
+        if (choix?.outcome === 'accepted') {
+          try { localStorage.setItem('agri_pwa_installee', '1'); } catch {}
+          fermer(false);
+        } else {
+          fermer(true);
+        }
+        return;
+      }
+      const estIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      ouvrirFenetre(`
+        <h2>Installer AgriConnect</h2>
+        <p>${estIOS
+          ? 'Sur iPhone / iPad (Safari), appuyez sur le bouton <strong>Partager</strong> en bas de l’écran puis choisissez <strong>« Sur l’écran d’accueil »</strong>.'
+          : 'Dans votre navigateur (Chrome ou Edge), cliquez sur l’icône <strong>Installer</strong> dans la barre d’adresse ou ouvrez le menu <strong>⋮</strong> puis choisissez <strong>« Installer l’application »</strong>.'}</p>
+        <div class="actions"><button class="btn btn--bloc" type="button" data-fermer>Compris</button></div>`);
+      fermer(true);
+    });
+
+    document.body.appendChild(alerte);
+  };
+
+  const surScroll = () => {
+    if (window.scrollY > 80) afficher();
+  };
+
+  if (window.scrollY > 80) afficher();
+  else window.addEventListener('scroll', surScroll, { passive: true });
 }
 
 // Met à jour une pastille après le chargement des données

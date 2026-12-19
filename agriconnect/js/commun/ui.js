@@ -54,6 +54,115 @@ export function afficherChargement(conteneur, texte = 'Chargement…') {
   conteneur.innerHTML = `<div class="chargement" role="status">${esc(texte)}</div>`;
 }
 
+export function afficherSquelettes(conteneur, nombre = 6) {
+  conteneur.innerHTML = Array.from({ length: nombre }, () => `
+    <div class="squelette-carte" aria-hidden="true">
+      <div class="squelette squelette--img"></div>
+      <div class="squelette-corps">
+        <div class="squelette squelette--titre"></div>
+        <div class="squelette squelette--prix"></div>
+        <div class="squelette squelette--ligne"></div>
+        <div class="squelette squelette--ligne squelette--court"></div>
+      </div>
+    </div>`).join('');
+}
+
+// Barre de progression visuelle 5 étapes pour les commandes et missions
+const ETAPES_PROGRESSION = ['Commandée', 'Devis', 'Payée', 'En transport', 'Livrée'];
+const RANG_STATUT = {
+  en_attente_livreur: 0,
+  devis_envoye: 1,
+  payee: 2,
+  en_transport: 3,
+  livree: 4,
+  cloturee: 5,
+  deposee_point_retrait: 4
+};
+export function barreProgression(statut) {
+  if (statut === 'annulee' || statut === 'remboursee') return '';
+  const rang = RANG_STATUT[statut] ?? 0;
+  return `<ol class="stepper" aria-label="Progression de la commande">${ETAPES_PROGRESSION.map((nom, i) => {
+    const faite = i < rang || (statut === 'cloturee' && i <= 4);
+    const active = i === rang && statut !== 'cloturee';
+    return `<li class="${faite ? 'est-faite' : active ? 'est-active' : ''}">
+      <span class="stepper__point">${faite ? icone('coche') : i + 1}</span>
+      <span class="stepper__nom">${nom}</span>
+    </li>`;
+  }).join('')}</ol>`;
+}
+
+// Boutons « Afficher / masquer le mot de passe » sur tous les champs password
+let observerMdpActif = false;
+function equiperChampsMdp(racine = document) {
+  racine.querySelectorAll('input[type="password"]').forEach((input) => {
+    if (input.closest('.champ-mdp') || input.classList.contains('saisie-pin')) return;
+    const boite = document.createElement('div');
+    boite.className = 'champ-mdp';
+    input.parentNode.insertBefore(boite, input);
+    boite.appendChild(input);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn-oeil';
+    btn.setAttribute('aria-label', 'Afficher le mot de passe');
+    btn.setAttribute('aria-pressed', 'false');
+    btn.innerHTML = icone('oeil');
+    btn.addEventListener('click', () => {
+      const visible = input.type === 'text';
+      input.type = visible ? 'password' : 'text';
+      btn.setAttribute('aria-label', visible ? 'Afficher le mot de passe' : 'Masquer le mot de passe');
+      btn.setAttribute('aria-pressed', String(!visible));
+      btn.innerHTML = icone(visible ? 'oeil' : 'oeil_barre');
+    });
+    boite.appendChild(btn);
+  });
+}
+
+export function activerBoutonsMdp() {
+  equiperChampsMdp(document);
+  if (observerMdpActif) return;
+  observerMdpActif = true;
+  const obs = new MutationObserver((mutations) => {
+    for (const m of mutations) {
+      for (const n of m.addedNodes) {
+        if (n.nodeType === 1) equiperChampsMdp(n);
+      }
+    }
+  });
+  obs.observe(document.body, { childList: true, subtree: true });
+}
+
+// Visionneuse photo plein écran (Lightbox)
+let lightboxActive = false;
+export function activerLightbox() {
+  if (lightboxActive) return;
+  lightboxActive = true;
+  document.addEventListener('click', (e) => {
+    const img = e.target.closest('.galerie__principale img, .photos-apercu img, .hero__mosaique img, [data-lightbox]');
+    if (!img || e.target.closest('button')) return;
+    const src = img.currentSrc || img.src;
+    if (!src) return;
+    const fond = document.createElement('div');
+    fond.className = 'lightbox';
+    fond.setAttribute('role', 'dialog');
+    fond.setAttribute('aria-modal', 'true');
+    fond.setAttribute('aria-label', img.alt || 'Aperçu photo');
+    fond.innerHTML = `
+      <button class="lightbox__fermer" type="button" aria-label="Fermer l’aperçu">${icone('croix')}</button>
+      <figure class="lightbox__cadre">
+        <img src="${esc(src)}" alt="${esc(img.alt || '')}">
+        ${img.alt ? `<figcaption>${esc(img.alt)}</figcaption>` : ''}
+      </figure>`;
+    const fermer = () => { fond.remove(); document.removeEventListener('keydown', surTouche); };
+    const surTouche = (ev) => { if (ev.key === 'Escape') fermer(); };
+    fond.addEventListener('click', (ev) => {
+      if (ev.target === fond || ev.target.closest('.lightbox__fermer')) fermer();
+    });
+    document.addEventListener('keydown', surTouche);
+    document.body.appendChild(fond);
+    fond.querySelector('.lightbox__fermer')?.focus();
+  });
+}
+
 export function etatVide(conteneur, texte, actionHtml = '', nomIcone = 'paquet') {
   conteneur.innerHTML = `<div class="vide">${icone(nomIcone)}<p>${esc(texte)}</p>${actionHtml}</div>`;
 }

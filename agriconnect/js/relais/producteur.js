@@ -41,8 +41,11 @@ async function charger() {
   d.bons = bons.data || [];
   d.paiements = mvts.data || [];
 
-  document.getElementById('entete-producteur').innerHTML = `${icone('feuille')}<div><h1>${esc(`${fiche.prenom} ${fiche.nom}`.trim())}</h1>
+  const entete = document.getElementById('entete-producteur');
+  const pastille = document.getElementById('pastille-live');
+  entete.innerHTML = `${icone('feuille')}<div><h1>${esc(`${fiche.prenom} ${fiche.nom}`.trim())}</h1>
     <p>${esc(fiche.village)} · point relais : ${esc(d.point?.nom || '—')}</p></div>`;
+  if (pastille) entete.appendChild(pastille);
   document.getElementById('bandeau-qualification').innerHTML = fiche.qualifie ? '' :
     `<p class="encadre encadre--accent section">${icone('info', 'sr-only')}<strong>En attente de qualification.</strong> AgriConnect vérifie votre exploitation avant votre première vente. Vous pourrez ensuite déclarer vos lots.</p>`;
 

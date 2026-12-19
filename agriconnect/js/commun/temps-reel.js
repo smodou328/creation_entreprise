@@ -18,6 +18,15 @@ export function ecouterTempsReel(nomCanal, tables, onChangement, { delai = 500, 
   let enAttente = false;
   let enCours = false;
 
+  function assurerPastilleLive() {
+    if (document.getElementById('pastille-live')) return;
+    const cible = document.querySelector('.titre-page__actions, .titre-page, .entete-point');
+    if (cible) {
+      cible.insertAdjacentHTML('beforeend',
+        '<span id="pastille-live" class="pastille-live" title="Synchronisation automatique en direct"><i></i>En direct</span>');
+    }
+  }
+
   async function declencher() {
     if (document.visibilityState !== 'visible') return;
     if (enCours || !peutActualiser() || saisieEnCours()) {
@@ -28,6 +37,7 @@ export function ecouterTempsReel(nomCanal, tables, onChangement, { delai = 500, 
     enCours = true;
     try {
       await onChangement();
+      assurerPastilleLive();
     } finally {
       enCours = false;
     }
@@ -43,6 +53,9 @@ export function ecouterTempsReel(nomCanal, tables, onChangement, { delai = 500, 
     canal.on('postgres_changes', { event: '*', schema: 'public', table }, planifier);
   }
   canal.subscribe();
+
+  // Pastille visuelle « En direct » sur l'en-tête de l'interface
+  assurerPastilleLive();
 
   const intervalle = setInterval(() => {
     if (document.visibilityState === 'visible' && peutActualiser() && !saisieEnCours()) {

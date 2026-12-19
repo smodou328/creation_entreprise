@@ -199,3 +199,103 @@
   text-align: center;
 }
 .etapes-transport { display: flex; flex-wrap: wrap; gap: var(--espace-2); }
+
+/* Modale Reçu de paiement client */
+.recu-modale__entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-3);
+  margin: calc(-1 * var(--espace-5)) calc(-1 * var(--espace-4)) var(--espace-4);
+  padding: var(--espace-4);
+  background: linear-gradient(135deg, var(--color-agri-vert), var(--color-agri-vert-clair));
+  color: var(--color-agri-blanc);
+  border-radius: var(--rayon) var(--rayon) 0 0;
+}
+.recu-modale__marque { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.recu-modale__marque img { width: 34px; height: 34px; border-radius: 8px; flex-shrink: 0; }
+.recu-modale__marque h2 { margin: 0; color: var(--color-agri-blanc); font-size: 18px; line-height: 1.2; }
+.recu-modale__marque p { margin: 2px 0 0; font-size: 12.5px; opacity: 0.9; font-family: monospace; }
+.recu-modale__tampon {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: var(--rayon-rond);
+  background: rgba(255, 255, 255, 0.2);
+  color: var(--color-agri-blanc);
+  font-family: var(--font-titre);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+.recu-modale__tampon svg { width: 15px; height: 15px; }
+
+.recu-modale__montant {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: var(--espace-3) var(--espace-2);
+  text-align: center;
+}
+.recu-modale__montant-label {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-agri-texte-doux);
+}
+.recu-modale__montant strong {
+  font-family: var(--font-titre);
+  font-size: clamp(24px, 6vw, 30px);
+  color: var(--color-agri-vert);
+  line-height: 1.1;
+}
+.recu-modale__operateur {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: var(--rayon-rond);
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--color-agri-gris-pale);
+  color: var(--color-agri-texte);
+}
+.recu-modale__operateur--wave { background: #e0f2fe; color: #0369a1; }
+.recu-modale__operateur--om { background: #fff7ed; color: #c2410c; }
+
+.recu-modale__separateur {
+  height: 1px;
+  margin: var(--espace-3) 0;
+  border-top: 2px dashed var(--color-agri-bordure);
+}
+
+.recu-modale__details { font-size: 14px; }
+.recu-modale__resume {
+  margin-top: var(--espace-3);
+  padding: var(--espace-3);
+  border-radius: var(--rayon-petit);
+  background: var(--color-agri-vert-tres-pale);
+  border: 1px solid var(--color-agri-bordure);
+}
+.recu-modale__code {
+  margin-top: var(--espace-3);
+  padding: var(--espace-3);
+  border-radius: var(--rayon-petit);
+  border: 1.5px solid var(--color-agri-vert);
+  background: var(--color-agri-blanc);
+}
+.recu-modale__code-haut {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-2);
+  font-family: var(--font-titre);
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--color-agri-vert);
+}

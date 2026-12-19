@@ -10,7 +10,7 @@ import { exigerRole } from '../commun/auth.js';
 import { afficherLayout, majCompteur } from '../commun/layout.js';
 import { esc, formatFCFA, formatQuantite, formatPoids, formatDateHeure, formatTelephone } from '../commun/format.js';
 import { icone } from '../commun/icones.js';
-import { etatVide, afficherErreur, afficherMessage, confirmer, ouvrirFenetre, activerOnglets, pendant } from '../commun/ui.js';
+import { etatVide, afficherErreur, afficherMessage, confirmer, ouvrirFenetre, activerOnglets, pendant, barreProgression } from '../commun/ui.js';
 import { STATUTS_COMMANDE, STATUTS_BON, ETAPES_TRANSPORT, badge, nomProduit } from '../commun/statuts.js';
 import { ecouterTempsReel } from '../commun/temps-reel.js';
 import { champPhotos, envoyerPhotos } from '../relais/photos.js';
@@ -93,15 +93,15 @@ function carte(m) {
     </article>`;
   }
 
-  let suite = '';
+  let suite = m.livreur_id === profil.id ? barreProgression(m.statut) : '';
   if (m.statut === 'devis_envoye') {
-    suite = `<p class="encadre petit">Devis envoyé au client : en attente de son paiement. <span data-rebours="${esc(m.devis_expire_le)}"></span></p>`;
+    suite += `<p class="encadre petit" style="margin-top:10px">Devis envoyé au client : en attente de son paiement. <span data-rebours="${esc(m.devis_expire_le)}"></span></p>`;
   } else if (m.statut === 'payee') {
-    suite = `<p class="encadre petit">Commande payée. Rendez-vous au point relais <strong>${esc(m.enlevement_nom)}</strong> : il contrôle la marchandise (poids, photos) avant de vous la remettre.<br>Bon d’achat : ${badge(STATUTS_BON, m.bon_statut)}</p>`;
+    suite += `<p class="encadre petit" style="margin-top:10px">Commande payée. Rendez-vous au point relais <strong>${esc(m.enlevement_nom)}</strong> : il contrôle la marchandise (poids, photos) avant de vous la remettre.<br>Bon d’achat : ${badge(STATUTS_BON, m.bon_statut)}</p>`;
   } else if (m.statut === 'en_transport') {
     const bloque = (m.code_essais || 0) >= 5;
-    suite = `
-      <p class="petit">Client : <strong>${esc(m.client_prenom)}</strong>${m.client_telephone ? ` · <a href="tel:+${esc(m.client_telephone)}">${esc(formatTelephone(m.client_telephone))}</a>` : ''}</p>
+    suite += `
+      <p class="petit" style="margin-top:10px">Client : <strong>${esc(m.client_prenom)}</strong>${m.client_telephone ? ` · <a href="tel:+${esc(m.client_telephone)}">${esc(formatTelephone(m.client_telephone))}</a>` : ''}</p>
       <div class="champ"><span class="libelle">Mettre à jour le suivi</span>
         <div class="etapes-transport">${ETAPES_TRANSPORT.map((etape, i) => `<button class="btn btn--secondaire btn--petit" type="button" data-action="suivi" data-id="${m.id}" data-etape="${i}">${esc(etape)}</button>`).join('')}</div></div>
       ${bloque ? '<p class="encadre encadre--erreur petit">Code bloqué après 5 essais erronés : demandez à AgriConnect de le débloquer.</p>'
