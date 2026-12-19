@@ -62,13 +62,29 @@ if (!lot) {
 
   zone.innerHTML = `
     <div class="fiche">
-      <div class="galerie">
-        <div class="galerie__principale"><img id="photo-principale" src="${esc(photos[0])}" alt="Photo de vérification : ${esc(nom)}, prise par le point relais" width="800" height="600"></div>
-        ${photos.length > 1 ? `<div class="galerie__miniatures">${photos.map((p, i) =>
-          `<button type="button" data-photo="${esc(p)}" aria-current="${i === 0}" aria-label="Photo ${i + 1}"><img src="${esc(p)}" alt=""></button>`).join('')}</div>` : ''}
+      <div class="fiche__gauche">
+        <div class="galerie">
+          <div class="galerie__principale"><img id="photo-principale" src="${esc(photos[0])}" alt="Photo de vérification : ${esc(nom)}, prise par le point relais" width="800" height="600"></div>
+          ${photos.length > 1 ? `<div class="galerie__miniatures">${photos.map((p, i) =>
+            `<button type="button" data-photo="${esc(p)}" aria-current="${i === 0}" aria-label="Photo ${i + 1}"><img src="${esc(p)}" alt=""></button>`).join('')}</div>` : ''}
+        </div>
+
+        <div class="carte fiche__criteres">
+          <h2>Critères vérifiés</h2>
+          <ul class="criteres">${(lot.criteres || []).map((c) => `<li>${icone('coche')}${esc(c)}</li>`).join('')}</ul>
+        </div>
+
+        <div class="carte fiche__fiabilite">
+          <h2>Fiabilité</h2>
+          <dl class="details">
+            <dt>Producteur</dt><dd>${etoiles(lot.producteur_note, lot.producteur_nb_notes)}</dd>
+            <dt>Point relais</dt><dd>${etoiles(lot.point_relais_note, lot.point_relais_nb_notes)}</dd>
+          </dl>
+        </div>
       </div>
-      <div>
-        <div class="fiche__entete section">
+
+      <div class="fiche__droite">
+        <div class="fiche__entete">
           <span class="badge badge--succes">${icone('verifie')}Lot vérifié le ${formatDate(lot.verifie_le)}</span>
           <h1>${esc(nom)}</h1>
           <p class="texte-doux" style="margin:0">${esc(CATEGORIES[lot.categorie] || '')}</p>
@@ -76,7 +92,7 @@ if (!lot) {
           <p class="ligne-icone">${icone('horloge')}Prix garanti encore ${esc(tempsRestant(lot.valide_jusqu_au))}, jusqu’au ${formatDate(lot.valide_jusqu_au)}</p>
         </div>
 
-        <div class="carte section">
+        <div class="carte fiche__details">
           <dl class="details">
             <dt>Disponible</dt><dd>${formatQuantite(lot.quantite_disponible, lot.unite)}</dd>
             ${lot.unite === 'sac' ? `<dt>Poids d’un sac</dt><dd>${formatPoids(lot.poids_unitaire_kg)}</dd>` : ''}
@@ -87,20 +103,7 @@ if (!lot) {
           </dl>
         </div>
 
-        <div class="carte section">
-          <h2>Critères vérifiés</h2>
-          <ul class="criteres">${(lot.criteres || []).map((c) => `<li>${icone('coche')}${esc(c)}</li>`).join('')}</ul>
-        </div>
-
-        <div class="carte section">
-          <h2>Fiabilité</h2>
-          <dl class="details">
-            <dt>Producteur</dt><dd>${etoiles(lot.producteur_note, lot.producteur_nb_notes)}</dd>
-            <dt>Point relais</dt><dd>${etoiles(lot.point_relais_note, lot.point_relais_nb_notes)}</dd>
-          </dl>
-        </div>
-
-        ${estimation ? `<div class="encadre section"><p class="ligne-icone">${icone('camion')}Transport indicatif : à partir de <strong>${formatFCFA(estimation)}</strong> pour 1 ${unite} vers ${esc(retraits[0].nom)}. Le prix définitif arrive avec le devis.</p></div>` : ''}
+        ${estimation ? `<div class="encadre fiche__transport"><p class="ligne-icone" style="margin:0">${icone('camion')}Transport indicatif : à partir de <strong>${formatFCFA(estimation)}</strong> pour 1 ${unite} vers ${esc(retraits[0].nom)}. Le prix définitif arrive avec le devis.</p></div>` : ''}
 
         <div class="barre-commande">
           <div><strong class="prix">${formatFCFA(lot.prix_vente_unitaire)}</strong> <span class="petit texte-doux">/ ${unite}</span></div>

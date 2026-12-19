@@ -6,9 +6,10 @@
 
 import { lien, RACINE } from './chemins.js';
 import { CONFIG_OK } from './config.js';
-import { deconnecter } from './auth.js';
+import { deconnecter, accueilDuRole } from './auth.js';
 import { esc } from './format.js';
 import { icone } from './icones.js';
+import { ouvrirFenetre } from './ui.js';
 import { ROLES, TYPES_CLIENT } from './statuts.js';
 
 const NAVIGATION = {
@@ -17,7 +18,6 @@ const NAVIGATION = {
     [lien('/catalogue.html'), 'Catalogue', 'panier', null, 'Lots vérifiés et prix garantis']
   ],
   client: [
-    [lien('/index.html'), 'Accueil', 'accueil'],
     [lien('/catalogue.html'), 'Catalogue', 'panier'],
     [lien('/commandes.html'), 'Commandes', 'commandes', 'commandes'],
     [lien('/profil.html'), 'Profil', 'profil']
@@ -86,7 +86,7 @@ export function afficherLayout(profil, compteurs = {}) {
   entete.innerHTML = `
     <div class="entete__gauche">
       ${profil ? `<button class="btn-menu-mobile" type="button" id="btn-menu-mobile" aria-label="Ouvrir le menu" aria-controls="navigation" aria-expanded="false">${icone('menu')}</button>` : ''}
-      <a class="logo" href="${RACINE}index.html" aria-label="AgriConnect, accueil">
+      <a class="logo" href="${profil ? accueilDuRole(profil.role) : `${RACINE}index.html`}" aria-label="${profil ? 'AgriConnect, mon espace' : 'AgriConnect, accueil'}">
         <img src="${RACINE}img/logo-picto.svg" alt="" width="40" height="40">
         <span class="logo__texte"><span class="logo__agri">Agri</span><span class="logo__connect">Connect</span></span>
       </a>
@@ -168,9 +168,88 @@ export function afficherLayout(profil, compteurs = {}) {
     document.body.appendChild(pied);
   }
   pied.className = 'pied';
+  const annee = new Date().getFullYear();
   pied.innerHTML = `
-    <p class="pied__signature">AgriConnect, du champ à votre table !</p>
-    <p>Prototype de démonstration — paiements simulés, aucune transaction réelle.</p>`;
+    <div class="pied__grille">
+      <div class="pied__marque">
+        <a class="pied__logo" href="${RACINE}index.html">
+          <img src="${RACINE}img/logo-carre-blanc.svg" alt="" width="34" height="34">
+          <span>Agri<strong>Connect</strong></span>
+        </a>
+        <p class="pied__signature">Du champ à votre table, en toute confiance.</p>
+        <p>Plateforme sénégalaise de mise en relation agricole : lots vérifiés par nos points relais, prix garantis et livraison suivie jusqu’à votre point de retrait ou votre adresse.</p>
+      </div>
+      <div class="pied__col">
+        <h3>Navigation</h3>
+        <ul>
+          <li><a href="${RACINE}index.html">Accueil</a></li>
+          <li><a href="${RACINE}catalogue.html">Catalogue des lots vérifiés</a></li>
+          ${profil
+            ? `<li><a href="${RACINE}profil.html">Mon profil</a></li>`
+            : `<li><a href="${RACINE}connexion.html">Connexion</a></li>
+               <li><a href="${RACINE}inscription.html">Créer un compte</a></li>`}
+        </ul>
+      </div>
+      <div class="pied__col">
+        <h3>Rejoindre AgriConnect</h3>
+        <ul>
+          <li><a href="${RACINE}inscription.html?role=client">Acheteurs (Banabana, grossistes)</a></li>
+          <li><a href="${RACINE}inscription.html?role=producteur">Producteurs &amp; coopératives</a></li>
+          <li><a href="${RACINE}inscription.html?role=point_relais">Points relais de village</a></li>
+          <li><a href="${RACINE}inscription.html?role=livreur">Livreurs partenaires</a></li>
+        </ul>
+      </div>
+      <div class="pied__col">
+        <h3>Contact &amp; paiements</h3>
+        <ul class="pied__infos">
+          <li>${icone('lieu')}<span>Dakar &amp; zone des Niayes (Mboro, Notto, Pikine), Sénégal</span></li>
+          <li>${icone('telephone')}<span><a href="tel:+221330000000">+221 33 000 00 00</a> · Lun–Sam, 8 h – 19 h</span></li>
+          <li>${icone('info')}<span><a href="mailto:contact@agriconnect.sn">contact@agriconnect.sn</a></span></li>
+        </ul>
+        <div class="pied__paiements" aria-label="Moyens de paiement supportés">
+          <span class="pied__operateur"><img src="${RACINE}img/paiement/wave.svg" alt="Wave" width="24" height="24">Wave</span>
+          <span class="pied__operateur"><img src="${RACINE}img/paiement/orange-money.svg" alt="Orange Money" width="24" height="24">Orange Money</span>
+        </div>
+      </div>
+    </div>
+    <div class="pied__bas">
+      <p>© ${annee} AgriConnect Sénégal — Prototype de démonstration (paiements simulés, aucune transaction réelle).</p>
+      <div class="pied__liens-legaux">
+        <button type="button" data-legal="mentions">Mentions légales</button>
+        <button type="button" data-legal="confidentialite">Données personnelles (CDP)</button>
+        <button type="button" data-legal="cgu">Conditions d’utilisation</button>
+      </div>
+    </div>`;
+
+  const TEXTES_LEGAUX = {
+    mentions: [
+      'Mentions légales',
+      `<p><strong>Éditeur :</strong> AgriConnect Sénégal (projet entrepreneurial &amp; prototype de démonstration).</p>
+       <p><strong>Zone d’activité :</strong> Axe Niayes (Mboro, Notto Gouye Diama, Thiès) → Dakar (Pikine, Thiaroye, Dakar Plateau, Parcelles Assainies).</p>
+       <p><strong>Contact :</strong> contact@agriconnect.sn — +221 33 000 00 00.</p>
+       <p><strong>Hébergement :</strong> Application web statique (Vercel) et base de données sécurisée (Supabase PostgreSQL avec Row Level Security).</p>
+       <p class="petit texte-doux">Dans cette version prototype, les paiements Wave et Orange Money sont simulés : aucun prélèvement réel n’est effectué.</p>`
+    ],
+    confidentialite: [
+      'Protection des données personnelles (CDP)',
+      `<p>Conformément à la <strong>loi sénégalaise n° 2008-12</strong> portant sur la protection des données à caractère personnel, AgriConnect collecte uniquement les données nécessaires à l’exécution des commandes (identité, téléphone, village/commune, adresse de livraison).</p>
+       <p><strong>Confidentialité stricte :</strong> le numéro de téléphone des producteurs n’est jamais exposé au public ; les codes de retrait sont réservés au client ; vos données ne sont jamais revendues.</p>
+       <p><strong>Vos droits :</strong> vous pouvez modifier vos coordonnées ou demander la fermeture et l’anonymisation de votre compte à tout moment depuis la page <em>Mon profil</em>.</p>`
+    ],
+    cgu: [
+      'Conditions générales d’utilisation',
+      `<p>Chaque utilisateur (acheteur, producteur, point relais, livreur) accepte un contrat dédié lors de son inscription (version 2026-12-v2, cadre COCC / OHADA).</p>
+       <p><strong>Règles clés :</strong> tout lot publié est physiquement vérifié (pesée, critères, photo) ; le client paie avant l’achat au producteur ; la livraison est confirmée par photo et code secret à 6 chiffres ; tout litige est traité par AgriConnect avec remboursement si sa responsabilité ou celle d’un partenaire est engagée.</p>`
+    ]
+  };
+  pied.querySelectorAll('[data-legal]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const [titre, corps] = TEXTES_LEGAUX[btn.dataset.legal] || [];
+      if (!titre) return;
+      ouvrirFenetre(`<h2>${esc(titre)}</h2><div class="petit">${corps}</div>
+        <div class="actions"><button class="btn btn--bloc" type="button" data-fermer>Fermer</button></div>`);
+    });
+  });
 
   if (!CONFIG_OK) {
     const bandeau = document.createElement('div');
@@ -183,6 +262,45 @@ export function afficherLayout(profil, compteurs = {}) {
     bandeau.textContent = 'Votre compte est suspendu : contactez AgriConnect.';
     entete.insertAdjacentElement('afterend', bandeau);
   }
+
+  initialiserPWA();
+  afficherBoutonInstall();
+}
+
+let pwaInit = false;
+let inviteInstall = null;
+function initialiserPWA() {
+  if (pwaInit || location.protocol === 'file:') return;
+  pwaInit = true;
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register(`${RACINE}sw.js`).catch(() => {});
+    }, { once: true });
+  }
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    inviteInstall = e;
+    afficherBoutonInstall();
+  });
+}
+
+function afficherBoutonInstall() {
+  if (!inviteInstall || document.getElementById('btn-installer-pwa')) return;
+  const piedNav = document.querySelector('#navigation .nav-pied');
+  if (!piedNav) return;
+  const btn = document.createElement('button');
+  btn.id = 'btn-installer-pwa';
+  btn.type = 'button';
+  btn.className = 'btn btn--secondaire btn--petit btn--bloc';
+  btn.textContent = 'Installer l’application';
+  btn.addEventListener('click', async () => {
+    if (!inviteInstall) return;
+    inviteInstall.prompt();
+    await inviteInstall.userChoice.catch(() => {});
+    inviteInstall = null;
+    btn.remove();
+  });
+  piedNav.prepend(btn);
 }
 
 // Met à jour une pastille après le chargement des données

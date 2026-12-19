@@ -351,6 +351,20 @@ begin
 end;
 $$;
 
+-- Compteurs publics de la page d'accueil (aucune donnée personnelle)
+create or replace function public.stats_accueil()
+returns json
+language sql stable security definer
+set search_path = public
+as $$
+  select json_build_object(
+    'lots_disponibles',      (select count(*) from v_catalogue),
+    'producteurs_qualifies', (select count(*) from producteurs where qualifie and statut = 'actif'),
+    'points_relais',         (select count(*) from points where type = 'relais'),
+    'livraisons_reussies',   (select count(*) from commandes where statut in ('livree', 'cloturee'))
+  );
+$$;
+
 revoke execute on function public.trouver_tarif(uuid, numeric, uuid, text) from public, anon, authenticated;
 revoke execute on function public.liberer_reservation(uuid, text) from public, anon, authenticated;
 revoke execute on function public.recalculer_note(text, uuid) from public, anon, authenticated;
@@ -361,4 +375,5 @@ grant execute on function public.creer_commande(uuid, integer, text, uuid, text,
   public.annuler_commande(uuid),
   public.noter_commande(uuid, integer, integer, integer, text) to authenticated;
 grant execute on function public.estimer_transport(uuid, integer, uuid, text),
-  public.liberer_expires() to anon, authenticated;
+  public.liberer_expires(),
+  public.stats_accueil() to anon, authenticated;

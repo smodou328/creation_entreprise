@@ -628,16 +628,18 @@ insert into storage.buckets (id, name, public) values
   ('incidents',     'incidents',     false)
 on conflict (id) do nothing;
 
--- Photos de vérification : envoyées par le point relais du lot
+-- Photos de déclaration / vérification : envoyées par le point relais ou le producteur du lot
 drop policy if exists photos_verif_envoi on storage.objects;
 create policy photos_verif_envoi on storage.objects
   for insert to authenticated
   with check (
     bucket_id = 'verifications'
-    and public.mon_role() = 'point_relais'
-    and exists (select 1 from public.lots l
-                where l.id::text = (storage.foldername(name))[1]
-                  and l.point_relais_id = public.mon_point_relais())
+    and exists (
+      select 1 from public.lots l
+      where l.id::text = (storage.foldername(name))[1]
+        and ((public.mon_role() = 'point_relais' and l.point_relais_id = public.mon_point_relais())
+          or (public.mon_role() = 'producteur' and l.producteur_id = public.mon_producteur_id()))
+    )
   );
 
 -- Photos d'enlèvement : envoyées par le point relais, dossier = commande
@@ -895,6 +897,34 @@ begin
 end;
 $$;
 
+-- Enregistre les photos jointes lors de la déclaration (producteur ou point relais)
+create or replace function public.enregistrer_photos_declaration(p_lot_id uuid, p_photos text[])
+returns void
+language plpgsql security definer
+set search_path = public
+as $$
+declare
+  v_lot  lots%rowtype;
+  v_role text := mon_role();
+begin
+  if coalesce(cardinality(p_photos), 0) = 0 then
+    raise exception 'Ajoutez au moins une photo du lot';
+  end if;
+  select * into v_lot from lots where id = p_lot_id for update;
+  if not found then
+    raise exception 'Lot introuvable';
+  end if;
+  if v_lot.statut <> 'declare' then
+    raise exception 'Ce lot a déjà été traité';
+  end if;
+  if not ((v_role = 'producteur' and v_lot.producteur_id = mon_producteur_id())
+       or (v_role = 'point_relais' and v_lot.point_relais_id = mon_point_relais())) then
+    raise exception 'Ce lot ne vous appartient pas';
+  end if;
+  update lots set photos = p_photos[1:3] where id = p_lot_id;
+end;
+$$;
+
 -- ---------------------------------------------------------------------
 -- Étape 2 : vérification par le point relais (photo, pesée, critères)
 -- Le prix de vente est calculé ici, jamais saisi.
@@ -932,7 +962,8 @@ begin
       raise exception 'Indiquez le motif du refus';
     end if;
     update lots set statut = 'refuse', motif_refus = trim(p_motif_refus),
-                    verifie_par = auth.uid(), verifie_le = now(), photos = coalesce(p_photos, '{}')
+                    verifie_par = auth.uid(), verifie_le = now(),
+                    photos = coalesce(nullif(p_photos, '{}'), photos)
     where id = p_lot_id;
     return;
   end if;
@@ -1277,6 +1308,7 @@ revoke all on public.v_enlevements from public, anon, authenticated;
 grant select on public.v_enlevements to authenticated;
 
 revoke execute on function public.declarer_lot(uuid, text, text, numeric, integer) from public, anon;
+revoke execute on function public.enregistrer_photos_declaration(uuid, text[]) from public, anon;
 revoke execute on function public.verifier_lot(uuid, boolean, integer, numeric, integer, text[], text[], text)
   from public, anon;
 revoke execute on function public.repondre_bon(uuid, boolean, text) from public, anon;
@@ -1285,6 +1317,7 @@ revoke execute on function public.modifier_lot(uuid, integer, boolean) from publ
 revoke execute on function public.retirer_lot(uuid, text) from public, anon;
 revoke execute on function public.modifier_mon_point_relais(text, text, text, text, uuid) from public, anon;
 grant execute on function public.declarer_lot(uuid, text, text, numeric, integer),
+  public.enregistrer_photos_declaration(uuid, text[]),
   public.verifier_lot(uuid, boolean, integer, numeric, integer, text[], text[], text),
   public.repondre_bon(uuid, boolean, text),
   public.controler_enlevement(uuid, boolean, numeric, text[], text),
@@ -1646,6 +1679,20 @@ begin
 end;
 $$;
 
+-- Compteurs publics de la page d'accueil (aucune donnée personnelle)
+create or replace function public.stats_accueil()
+returns json
+language sql stable security definer
+set search_path = public
+as $$
+  select json_build_object(
+    'lots_disponibles',      (select count(*) from v_catalogue),
+    'producteurs_qualifies', (select count(*) from producteurs where qualifie and statut = 'actif'),
+    'points_relais',         (select count(*) from points where type = 'relais'),
+    'livraisons_reussies',   (select count(*) from commandes where statut in ('livree', 'cloturee'))
+  );
+$$;
+
 revoke execute on function public.trouver_tarif(uuid, numeric, uuid, text) from public, anon, authenticated;
 revoke execute on function public.liberer_reservation(uuid, text) from public, anon, authenticated;
 revoke execute on function public.recalculer_note(text, uuid) from public, anon, authenticated;
@@ -1656,7 +1703,8 @@ grant execute on function public.creer_commande(uuid, integer, text, uuid, text,
   public.annuler_commande(uuid),
   public.noter_commande(uuid, integer, integer, integer, text) to authenticated;
 grant execute on function public.estimer_transport(uuid, integer, uuid, text),
-  public.liberer_expires() to anon, authenticated;
+  public.liberer_expires(),
+  public.stats_accueil() to anon, authenticated;
 
 -- ===== 50_livraison.sql =====
 -- =====================================================================

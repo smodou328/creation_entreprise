@@ -11,7 +11,8 @@ import { afficherLayout, majCompteur } from '../commun/layout.js';
 import { esc, formatFCFA, formatQuantite, formatDate, formatDateHeure, formatPoids } from '../commun/format.js';
 import { icone } from '../commun/icones.js';
 import { etatVide, afficherErreur, afficherMessage, confirmer, ouvrirFenetre, activerOnglets } from '../commun/ui.js';
-import { STATUTS_COMMANDE, MOYENS_PAIEMENT, TYPES_INCIDENT, badge, nomProduit } from '../commun/statuts.js';
+import { STATUTS_COMMANDE, MOYENS_PAIEMENT, TYPES_INCIDENT, badge, nomProduit, imageProduit } from '../commun/statuts.js';
+import { ecouterTempsReel } from '../commun/temps-reel.js';
 import { urlPhoto, urlsPhotosPrivees, champPhotos, envoyerPhotos } from '../relais/photos.js';
 import { ouvrirNotation } from '../catalogue/notation.js';
 import { demarrerCompteARebours, arreterTousLesComptes } from './compte-a-rebours.js';
@@ -29,6 +30,72 @@ const liste = document.getElementById('liste-commandes');
 const EN_COURS = ['en_attente_livreur', 'devis_envoye', 'payee', 'en_transport', 'livree', 'deposee_point_retrait'];
 let onglet = 'en_cours';
 let commandes = [];
+let premierChargement = true;
+const ouverts = new Set(idOuvert ? [idOuvert] : []);
+
+function imprimerFacture(c) {
+  const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Facture ${esc(c.reference)} — AgriConnect</title>
+    <style>
+      body { font-family: Arial, sans-serif; color: #1b241d; max-width: 640px; margin: 28px auto; font-size: 13px; }
+      header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #1B5E20; padding-bottom: 12px; margin-bottom: 16px; }
+      h1 { color: #1B5E20; margin: 0 0 4px; font-size: 22px; }
+      .badge { display: inline-block; padding: 3px 8px; border-radius: 99px; background: #fef3c7; color: #92400e; font-size: 11px; font-weight: 700; }
+      .infos { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 18px; }
+      .boite { border: 1px solid #d7ded8; border-radius: 6px; padding: 10px 12px; }
+      .boite h2 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; color: #1B5E20; }
+      .boite p { margin: 2px 0; }
+      table { width: 100%; border-collapse: collapse; margin: 14px 0; }
+      th, td { border-bottom: 1px solid #d7ded8; padding: 8px 6px; text-align: left; }
+      th { background: #eef5ef; font-weight: 700; }
+      .nombre { text-align: right; white-space: nowrap; }
+      .total td { border-top: 2px solid #1b241d; border-bottom: 0; font-size: 15px; font-weight: 700; padding-top: 10px; }
+      footer { margin-top: 24px; font-size: 11px; color: #555; border-top: 1px dashed #d7ded8; padding-top: 10px; }
+    </style></head><body>
+    <header>
+      <div><h1>AgriConnect Sénégal</h1><p style="margin:0;color:#555">Du champ à votre table, en toute confiance</p></div>
+      <div style="text-align:right"><strong>FACTURE CLIENT</strong><br>${esc(c.reference)}<br><span class="badge">PAIEMENT SIMULÉ</span></div>
+    </header>
+    <div class="infos">
+      <div class="boite">
+        <h2>Acheteur</h2>
+        <p><strong>${esc(`${profil.prenom} ${profil.nom}`.trim())}</strong></p>
+        <p>${esc(profil.email || '')}</p>
+        <p>Réception : ${lieu(c)}</p>
+        <p>Créneau : ${esc(c.creneau)}</p>
+      </div>
+      <div class="boite">
+        <h2>Détails de paiement</h2>
+        <p>Commande du : ${esc(formatDateHeure(c.created_at))}</p>
+        <p>Payée le : ${esc(c.paye_le ? formatDateHeure(c.paye_le) : '—')}</p>
+        <p>Opérateur : ${esc(MOYENS_PAIEMENT[c.moyen_paiement] || '—')} (simulé)</p>
+        <p>Statut : ${esc(STATUTS_COMMANDE[c.statut]?.libelle || c.statut)}</p>
+      </div>
+    </div>
+    <table>
+      <thead><tr><th>Désignation</th><th class="nombre">Quantité</th><th class="nombre">Prix unitaire</th><th class="nombre">Montant</th></tr></thead>
+      <tbody>
+        <tr><td>${esc(nomProduit(c.produit))} — lot vérifié (départ ${esc(c.enlevement_commune)})</td>
+          <td class="nombre">${esc(formatQuantite(c.quantite, c.unite))} (${esc(formatPoids(c.poids_kg))})</td>
+          <td class="nombre">${esc(formatFCFA(c.prix_vente_unitaire))}</td>
+          <td class="nombre">${esc(formatFCFA(c.prix_produits))}</td></tr>
+        <tr><td>Transport partenaire (${esc(c.livreur_prenom || 'grille officielle')})</td>
+          <td class="nombre">1 trajet</td><td class="nombre">${esc(formatFCFA(c.prix_transport))}</td>
+          <td class="nombre">${esc(formatFCFA(c.prix_transport))}</td></tr>
+        <tr class="total"><td colspan="3">Total livré payé</td><td class="nombre">${esc(formatFCFA(c.total_livre))}</td></tr>
+      </tbody>
+    </table>
+    <footer>Document généré le ${esc(formatDateHeure(new Date().toISOString()))} depuis AgriConnect Sénégal · Prototype de démonstration (paiements Wave/Orange Money simulés).</footer>
+  </body></html>`;
+  const cadre = document.createElement('iframe');
+  cadre.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+  document.body.appendChild(cadre);
+  cadre.contentDocument.open();
+  cadre.contentDocument.write(html);
+  cadre.contentDocument.close();
+  cadre.contentWindow.focus();
+  cadre.contentWindow.print();
+  setTimeout(() => cadre.remove(), 2000);
+}
 
 activerOnglets(document.getElementById('onglets'), (o) => { onglet = o; dessiner(); });
 
@@ -52,8 +119,10 @@ async function charger() {
 }
 
 function enTete(c) {
+  const src = (!c.photo || c.photo.startsWith('/img/produits/')) ? imageProduit(c.produit) : urlPhoto(c.photo);
+  const secours = imageProduit(c.produit);
   return `<summary>
-      <img src="${esc(urlPhoto(c.photo))}" alt="">
+      <img src="${esc(src)}" onerror="this.onerror=null;this.src='${esc(secours)}'" alt="">
       <span class="commande__titre"><strong>${esc(nomProduit(c.produit))} · ${formatQuantite(c.quantite, c.unite)}</strong>
         <span>${esc(c.reference)} · ${formatDate(c.created_at)}${c.total_livre ? ` · ${formatFCFA(c.total_livre)}` : ''}</span></span>
       ${badge(STATUTS_COMMANDE, c.statut)}
@@ -138,6 +207,9 @@ function corps(c) {
       ? '<span class="badge badge--alerte">Contestation en cours de traitement</span>'
       : `<button class="btn btn--secondaire" type="button" data-action="contester" data-id="${c.id}">Contester avec photos</button>`);
   }
+  if (c.paye_le) {
+    actions.push(`<button class="btn btn--texte" type="button" data-action="facture" data-id="${c.id}">Facture (PDF)</button>`);
+  }
   if (actions.length) morceaux.push(`<div class="actions">${actions.join('')}</div>`);
   return morceaux.join('');
 }
@@ -150,12 +222,18 @@ function dessiner() {
       onglet === 'en_cours' ? `<a class="btn" href="${RACINE}catalogue.html">Voir le catalogue</a>` : '', 'commandes');
   }
   liste.innerHTML = visibles.map((c) => {
-    const ouvert = c.id === idOuvert || c.statut === 'devis_envoye' || (c.statut === 'livree' && !c.notee);
+    const ouvert = ouverts.has(c.id) || (premierChargement && (c.statut === 'devis_envoye' || (c.statut === 'livree' && !c.notee)));
     return `<details class="commande" data-id="${c.id}" ${ouvert ? 'open' : ''}>${enTete(c)}<div class="commande__corps">${corps(c)}</div></details>`;
   }).join('');
   liste.querySelectorAll('details[open]').forEach(detailler);
-  liste.querySelectorAll('details').forEach((d) => d.addEventListener('toggle', () => d.open && detailler(d)));
-  if (idOuvert) liste.querySelector(`details[data-id="${CSS.escape(idOuvert)}"]`)?.scrollIntoView({ block: 'start' });
+  liste.querySelectorAll('details').forEach((d) => d.addEventListener('toggle', () => {
+    if (d.open) { ouverts.add(d.dataset.id); detailler(d); }
+    else ouverts.delete(d.dataset.id);
+  }));
+  if (premierChargement && idOuvert) {
+    liste.querySelector(`details[data-id="${CSS.escape(idOuvert)}"]`)?.scrollIntoView({ block: 'start' });
+  }
+  premierChargement = false;
 }
 
 // Charge le suivi, le code et les photos d'une commande ouverte
@@ -220,6 +298,7 @@ liste.addEventListener('click', async (e) => {
   }
 
   if (b.dataset.action === 'noter') ouvrirNotation(c, charger);
+  if (b.dataset.action === 'facture') imprimerFacture(c);
 
   if (b.dataset.action === 'contester') {
     const { element, fermer } = ouvrirFenetre(`
@@ -278,3 +357,4 @@ liste.addEventListener('click', async (e) => {
 });
 
 charger();
+ecouterTempsReel('client-commandes', ['commandes', 'suivis', 'bons_achat'], charger);

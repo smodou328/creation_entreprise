@@ -11,6 +11,8 @@ import { esc, formatFCFA, formatQuantite, formatDate, formatDateHeure, tempsRest
 import { icone } from '../commun/icones.js';
 import { etatVide, afficherErreur, afficherMessage, confirmer, demanderTexte, ouvrirFenetre, activerOnglets, pendant } from '../commun/ui.js';
 import { STATUTS_LOT, STATUTS_BON, PRODUITS, badge, nomProduit } from '../commun/statuts.js';
+import { ecouterTempsReel } from '../commun/temps-reel.js';
+import { champPhotos, envoyerPhotos, urlPhoto } from './photos.js';
 
 const profil = await exigerRole(['producteur']);
 afficherLayout(profil);
@@ -94,7 +96,7 @@ function ongletLots() {
   if (!d.lots.length) return etatVide(zone, 'Aucun lot déclaré.', '', 'feuille');
   zone.innerHTML = `<div class="tableau-conteneur"><table>
     <thead><tr><th>Produit</th><th class="nombre">Disponible</th><th class="nombre">Prix producteur</th><th>Validité</th><th>Statut</th><th></th></tr></thead>
-    <tbody>${d.lots.map((l) => `<tr><td>${esc(nomProduit(l.produit))}</td><td class="nombre">${formatQuantite(l.statut === 'declare' ? l.quantite_declaree : l.quantite_disponible, l.unite)}</td>
+    <tbody>${d.lots.map((l) => `<tr><td><div style="display:flex;align-items:center;gap:8px">${l.photos?.length ? `<img src="${esc(urlPhoto(l.photos[0]))}" alt="" style="width:40px;height:40px;object-fit:cover;border-radius:6px;flex-shrink:0">` : ''}<span>${esc(nomProduit(l.produit))}</span></div></td><td class="nombre">${formatQuantite(l.statut === 'declare' ? l.quantite_declaree : l.quantite_disponible, l.unite)}</td>
       <td class="nombre">${l.prix_achat_unitaire ? formatFCFA(l.prix_achat_unitaire) : '—'}</td>
       <td>${l.valide_jusqu_au ? `${formatDate(l.valide_jusqu_au)} (${tempsRestant(l.valide_jusqu_au)})` : 'à vérifier'}</td>
       <td>${badge(STATUTS_LOT, l.statut)}${l.motif_refus ? `<br><span class="petit texte-doux">${esc(l.motif_refus)}</span>` : ''}</td>
@@ -114,9 +116,14 @@ function ongletDeclarer() {
         <div class="champ" id="bloc-poids"><label for="poids">Poids d’un sac (kg)</label><input id="poids" type="number" min="1" value="50" inputmode="numeric"></div>
       </div>
       <div class="champ"><label for="quantite">Quantité disponible</label><input id="quantite" type="number" min="1" step="1" inputmode="numeric" required></div>
+      <div class="champ"><span class="libelle">Photo(s) du produit (vérification de la qualité)</span><div id="photos-declaration"></div></div>
       <button class="btn btn--bloc" type="submit">Déclarer</button>
     </form>`;
   const f = document.getElementById('form-declarer');
+  const photos = champPhotos(document.getElementById('photos-declaration'), {
+    libelle: 'Importer ou prendre une photo du produit', max: 3, id: 'photos-decl-prod'
+  });
+  f.addEventListener('erreur-photo', (e) => afficherMessage(e.detail, 'erreur'));
   const maj = () => {
     const p = PRODUITS[f.produit.value];
     f.unite.value = p.unite;
@@ -130,17 +137,25 @@ function ongletDeclarer() {
     e.preventDefault();
     const q = Number(f.quantite.value);
     if (!Number.isInteger(q) || q < 1) return afficherMessage('Indiquez une quantité supérieure à 0.', 'erreur');
+    if (!photos.fichiers().length) return afficherMessage('Ajoutez au moins une photo du produit pour vérifier la qualité.', 'erreur');
     await pendant(e.submitter, async () => {
-      const { error } = await supabase.rpc('declarer_lot', {
-        p_producteur_id: d.fiche.id, p_produit: f.produit.value, p_unite: f.unite.value,
-        p_poids_unitaire_kg: f.unite.value === 'kg' ? 1 : Number(f.poids.value), p_quantite: q
-      });
-      if (error) return afficherErreur(error);
-      afficherMessage('Déclaration envoyée à votre point relais, qui va vérifier le lot.', 'succes', 7000);
-      onglet = 'lots';
-      document.querySelectorAll('#onglets [data-onglet]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.onglet === 'lots')));
-      charger();
-    }, 'Envoi…');
+      try {
+        const { data: idLot, error } = await supabase.rpc('declarer_lot', {
+          p_producteur_id: d.fiche.id, p_produit: f.produit.value, p_unite: f.unite.value,
+          p_poids_unitaire_kg: f.unite.value === 'kg' ? 1 : Number(f.poids.value), p_quantite: q
+        });
+        if (error) throw error;
+        const chemins = await envoyerPhotos(photos.fichiers(), 'verifications', idLot);
+        const { error: errPhoto } = await supabase.rpc('enregistrer_photos_declaration', { p_lot_id: idLot, p_photos: chemins });
+        if (errPhoto) throw errPhoto;
+        afficherMessage('Déclaration et photo(s) envoyées à votre point relais pour vérification.', 'succes', 7000);
+        onglet = 'lots';
+        document.querySelectorAll('#onglets [data-onglet]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.onglet === 'lots')));
+        charger();
+      } catch (err) {
+        afficherErreur(err);
+      }
+    }, 'Envoi de la photo…');
   });
 }
 
@@ -222,3 +237,4 @@ zone.addEventListener('click', async (e) => {
 });
 
 charger();
+ecouterTempsReel('producteur-espace', ['lots', 'bons_achat'], charger, { peutActualiser: () => onglet !== 'declarer' });

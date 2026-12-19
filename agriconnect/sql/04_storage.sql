@@ -12,16 +12,18 @@ insert into storage.buckets (id, name, public) values
   ('incidents',     'incidents',     false)
 on conflict (id) do nothing;
 
--- Photos de vérification : envoyées par le point relais du lot
+-- Photos de déclaration / vérification : envoyées par le point relais ou le producteur du lot
 drop policy if exists photos_verif_envoi on storage.objects;
 create policy photos_verif_envoi on storage.objects
   for insert to authenticated
   with check (
     bucket_id = 'verifications'
-    and public.mon_role() = 'point_relais'
-    and exists (select 1 from public.lots l
-                where l.id::text = (storage.foldername(name))[1]
-                  and l.point_relais_id = public.mon_point_relais())
+    and exists (
+      select 1 from public.lots l
+      where l.id::text = (storage.foldername(name))[1]
+        and ((public.mon_role() = 'point_relais' and l.point_relais_id = public.mon_point_relais())
+          or (public.mon_role() = 'producteur' and l.producteur_id = public.mon_producteur_id()))
+    )
   );
 
 -- Photos d'enlèvement : envoyées par le point relais, dossier = commande

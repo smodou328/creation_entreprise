@@ -359,19 +359,96 @@ body.menu-ouvert .nav-voile {
 
 /* --------------------------------------------------------------- Pied */
 .pied {
-  padding: var(--espace-5) var(--espace-4);
+  margin-top: auto;
+  padding: var(--espace-6) var(--marge-page) var(--espace-5);
   background: var(--color-agri-vert);
   color: var(--color-agri-blanc);
-  text-align: center;
+  text-align: left;
 }
+body.avec-sidebar .pied { display: none; }
+.pied__grille {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--espace-5);
+  padding-bottom: var(--espace-5);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+}
+.pied__logo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-2);
+  text-decoration: none;
+  color: var(--color-agri-blanc);
+  font-family: var(--font-titre);
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: var(--espace-2);
+}
+.pied__logo img { width: 34px; height: 34px; border-radius: 8px; }
+.pied__logo strong { color: var(--color-agri-accent); }
 .pied__signature {
   font-family: var(--font-titre);
   font-weight: 600;
-  font-size: 16px;
-  margin-bottom: var(--espace-2);
+  font-size: 15px;
+  color: var(--color-agri-blanc);
+  margin: 0 0 var(--espace-2);
+  opacity: 1;
 }
-.pied a { color: var(--color-agri-blanc); }
-.pied p { margin: 0; font-size: var(--taille-petit); opacity: 0.9; }
+.pied__marque p:last-child { margin: 0; font-size: var(--taille-petit); opacity: 0.86; line-height: 1.55; }
+.pied__col h3 {
+  margin: 0 0 var(--espace-2);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-agri-accent);
+}
+.pied__col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.pied__col li { font-size: var(--taille-petit); }
+.pied a { color: rgba(255, 255, 255, 0.92); text-decoration: none; }
+.pied a:hover { color: var(--color-agri-blanc); text-decoration: underline; }
+.pied__infos li { display: flex; align-items: flex-start; gap: 8px; opacity: 0.92; }
+.pied__infos svg { width: 17px; height: 17px; flex-shrink: 0; margin-top: 2px; color: var(--color-agri-accent); }
+.pied__paiements { display: flex; flex-wrap: wrap; gap: 8px; margin-top: var(--espace-3); }
+.pied__operateur {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: var(--rayon-petit);
+  background: rgba(255, 255, 255, 0.12);
+  font-size: 13px;
+  font-weight: 500;
+}
+.pied__operateur img { width: 22px; height: 22px; border-radius: 5px; }
+.pied__bas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-3);
+  padding-top: var(--espace-4);
+}
+.pied__bas p { margin: 0; font-size: 13px; opacity: 0.85; }
+.pied__liens-legaux { display: flex; flex-wrap: wrap; gap: var(--espace-3); }
+.pied__liens-legaux button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgba(255, 255, 255, 0.9);
+  font-family: var(--font-texte);
+  font-size: 13px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pied__liens-legaux button:hover { color: var(--color-agri-accent); }
+@media (min-width: 640px) {
+  .pied__grille { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1080px) {
+  .pied__grille { grid-template-columns: 1.4fr 0.9fr 1fr 1.2fr; }
+}
 
 /* ------------------------------------------------------------ Boutons */
 .btn {
@@ -1000,14 +1077,14 @@ td.nombre, th.nombre { text-align: right; font-variant-numeric: tabular-nums; }
   .nav-principale { display: none; }
 
   /* Connecté sur une interface : sidebar verticale fixe à gauche */
-  body.avec-sidebar {
-    padding-left: var(--largeur-sidebar);
-  }
   body.avec-sidebar .entete {
     z-index: 30;
-    margin-left: calc(-1 * var(--largeur-sidebar));
-    width: calc(100% + var(--largeur-sidebar));
     padding: var(--espace-2) var(--espace-5);
+  }
+  body.avec-sidebar .page,
+  body.avec-sidebar .bandeau {
+    margin-left: var(--largeur-sidebar);
+    width: calc(100% - var(--largeur-sidebar));
   }
   body.avec-sidebar .nav-principale {
     display: flex;

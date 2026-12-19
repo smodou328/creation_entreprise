@@ -94,6 +94,10 @@ docs/                     architecture, scénario de démo
 
 - Un projet Supabase gratuit se met **en pause après une semaine sans activité** : l'ouvrir chaque semaine et le vérifier la veille de la soutenance.
 - Le conseiller de sécurité de Supabase signale les vues (`v_catalogue`, `v_missions`…) comme « security definer » : c'est voulu, elles filtrent elles-mêmes les lignes et n'exposent aucun téléphone ni montant interne.
-- Hors périmètre (évolutions) : vrai paiement Wave/Orange Money (exige NINEA et RCCM), SMS/USSD, GPS, application Android, interface en wolof.
-- Expirations automatiques côté serveur : le script `sql/11_comptes_administration.sql` active `pg_cron` (si disponible) pour lancer `liberer_expires()` toutes les 15 minutes en plus de l’exécution à l’ouverture du catalogue.
-- Les contrats affichés à l'inscription sont structurés (COCC / OHADA / loi CDP n° 2008-12), mais doivent être validés par un juriste avant tout lancement commercial.
+- **Temps réel & PWA** : le script `sql/12_temps_reel_pwa_accueil.sql` active les compteurs publics de l’accueil (`stats_accueil()`) et Supabase Realtime sur `commandes`, `bons_achat`, `suivis` et `lots`. `sw.js` + `manifest.webmanifest` permettent d’installer AgriConnect sur mobile.
+- **Expirations automatiques côté serveur** : le script `sql/11_comptes_administration.sql` active `pg_cron` (si disponible) pour lancer `liberer_expires()` toutes les 15 minutes en plus de l’exécution à l’ouverture du catalogue.
+- **Feuille de route post-soutenance (lancement commercial réel)** :
+  1. Intégration des vraies API **Wave Business** et **Orange Money** (après obtention du NINEA, RCCM et agrément marchand).
+  2. Notifications **SMS / WhatsApp** automatisées (producteurs sans smartphone et envoi du code de retrait).
+  3. **Relecture juridique officielle** des contrats (`v2026-12-v2`, COCC/OHADA) par un avocat sénégalais et déclaration formelle à la **CDP** (loi n° 2008-12).
+  4. **Interface en wolof** (texte et guidage vocal) et **suivi GPS** en temps réel des livreurs.

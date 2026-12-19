@@ -212,7 +212,7 @@ form.addEventListener('submit', async (e) => {
   const { data, error } = await supabase.auth.signUp({
     email: valeur('email'),
     password: valeur('mdp'),
-    options: { data: donnees, emailRedirectTo: `${location.origin}/connexion.html` }
+    options: { data: donnees, emailRedirectTo: new URL(`${RACINE}connexion.html`, location.href).href }
   });
   bouton.disabled = false;
   bouton.textContent = 'Créer mon compte';

@@ -14,7 +14,7 @@ import { esc, formatFCFA, formatQuantite, formatPoids, formatDate } from '../com
 import { icone } from '../commun/icones.js';
 import { etatVide, afficherErreur, afficherMessage, demanderTexte, pendant } from '../commun/ui.js';
 import { PRODUITS, STATUTS_LOT, badge, nomProduit } from '../commun/statuts.js';
-import { champPhotos, envoyerPhotos } from './photos.js';
+import { champPhotos, envoyerPhotos, urlPhoto } from './photos.js';
 
 const profil = await exigerRole(['point_relais']);
 afficherLayout(profil);
@@ -73,7 +73,10 @@ if (!lot) {
               <label class="case"><input type="checkbox" name="critere" value="${esc(c)}" ${i < 3 ? '' : ''}><span>${esc(c)}</span></label>`).join('')}</div>
           </fieldset>
 
-          <div class="carte champ"><span class="libelle"><span class="numero-champ">6</span>Photo du lot</span><div id="photos"></div></div>
+          <div class="carte champ"><span class="libelle"><span class="numero-champ">6</span>Photo du lot</span>
+            ${lot.photos?.length ? `<p class="aide" style="margin-bottom:6px">Photo(s) envoyée(s) à la déclaration (vous pouvez les conserver ou ajouter une photo de vérification) :</p>
+              <div class="photos-apercu" style="margin-bottom:8px">${lot.photos.map((p, i) => `<figure><img src="${esc(urlPhoto(p))}" alt="Photo déclarée ${i + 1}"></figure>`).join('')}</div>` : ''}
+            <div id="photos"></div></div>
 
           <p class="encadre petit" style="margin:0">${icone('horloge', 'sr-only')}Validité : <strong>${jours} jours</strong>, jusqu’au ${formatDate(finValidite)}. Prix et critères sont fixes pendant cette durée.</p>
 
@@ -90,7 +93,12 @@ if (!lot) {
   }, 1000);
 
   const form = document.getElementById('form-verif');
-  const photos = champPhotos(document.getElementById('photos'), { libelle: 'Photographier le lot', max: 3, id: 'photos-lot' });
+  const photosExistantes = lot.photos || [];
+  const photos = champPhotos(document.getElementById('photos'), {
+    libelle: photosExistantes.length ? 'Ajouter une photo de vérification (optionnel)' : 'Importer ou prendre une photo du lot',
+    max: Math.max(1, 3 - photosExistantes.length),
+    id: 'photos-lot'
+  });
   form.addEventListener('erreur-photo', (e) => afficherMessage(e.detail, 'erreur'));
 
   const majCalculs = () => {
@@ -118,11 +126,12 @@ if (!lot) {
     if (!(poids > 0)) return invalide(form.poids, 'Indiquez le poids pesé.');
     if (!(prix > 0)) return invalide(form.prix, 'Indiquez le prix producteur.');
     if (!criteres.length) return afficherMessage('Cochez les critères vérifiés.', 'erreur');
-    if (!photos.fichiers().length) return afficherMessage('Ajoutez au moins une photo du lot.', 'erreur');
+    if (!photos.fichiers().length && !photosExistantes.length) return afficherMessage('Ajoutez au moins une photo du lot.', 'erreur');
 
     await pendant(e.submitter, async () => {
       try {
-        const chemins = await envoyerPhotos(photos.fichiers(), 'verifications', lot.id);
+        const nouveaux = photos.fichiers().length ? await envoyerPhotos(photos.fichiers(), 'verifications', lot.id) : [];
+        const chemins = [...nouveaux, ...photosExistantes].slice(0, 3);
         const { error } = await supabase.rpc('verifier_lot', {
           p_lot_id: lot.id, p_valider: true, p_quantite: quantite, p_poids_pese_kg: poids,
           p_prix_achat_unitaire: Math.round(prix), p_criteres: criteres, p_photos: chemins, p_motif_refus: null

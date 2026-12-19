@@ -13,7 +13,8 @@ import { esc, formatFCFA, formatQuantite, formatPoids, formatDate, formatDateHeu
 import { icone } from '../commun/icones.js';
 import { etatVide, afficherErreur, afficherMessage, confirmer, demanderTexte, ouvrirFenetre, activerOnglets, pendant } from '../commun/ui.js';
 import { STATUTS_LOT, STATUTS_BON, STATUTS_COMMANDE, PRODUITS, badge, nomProduit } from '../commun/statuts.js';
-import { champPhotos, envoyerPhotos } from './photos.js';
+import { ecouterTempsReel } from '../commun/temps-reel.js';
+import { champPhotos, envoyerPhotos, urlPhoto } from './photos.js';
 
 const profil = await exigerRole(['point_relais']);
 afficherLayout(profil);
@@ -96,6 +97,7 @@ function ongletAFaire() {
       <article class="carte tache">
         <div class="tache__haut"><h3>${esc(nomProduit(l.produit))} · ${formatQuantite(l.quantite_declaree, l.unite)}</h3>${badge(STATUTS_LOT, l.statut)}</div>
         <p class="petit texte-doux" style="margin:0">${esc(nomProducteur(l.producteur_id))} · déclaré le ${formatDateHeure(l.created_at)}</p>
+        ${l.photos?.length ? `<div class="photos-apercu" style="margin:4px 0">${l.photos.slice(0, 3).map((p, i) => `<figure><img src="${esc(urlPhoto(p))}" alt="Photo déclarée ${i + 1}"></figure>`).join('')}</div>` : ''}
         <div class="actions">
           <a class="btn" href="${RACINE}relais/verifier.html?id=${encodeURIComponent(l.id)}">${icone('balance')}Vérifier (photo, pesée)</a>
           <button class="btn btn--texte btn--petit" type="button" data-action="retirer-lot" data-id="${l.id}">Annuler</button>
@@ -113,7 +115,8 @@ function ongletAFaire() {
           <dt>Téléphone</dt><dd><a href="tel:+${esc(b.producteur_telephone || '')}">${esc(formatTelephone(b.producteur_telephone))}</a></dd>
           <dt>Montant producteur</dt><dd>${formatFCFA(b.montant)}</dd></dl>
         <div class="actions"><button class="btn" type="button" data-action="confirmer-bon" data-id="${b.bon_id}">Confirmer</button>
-          <button class="btn btn--danger" type="button" data-action="refuser-bon" data-id="${b.bon_id}">Indisponible</button></div>
+          <button class="btn btn--danger" type="button" data-action="refuser-bon" data-id="${b.bon_id}">Indisponible</button>
+          <button class="btn btn--texte btn--petit" type="button" data-action="imprimer-bon" data-id="${b.bon_id}">Bon (PDF)</button></div>
       </article>`).join('')}</div></section>`;
   }
   if (enlevements.length) {
@@ -125,7 +128,10 @@ function ongletAFaire() {
           <dt>Poids attendu</dt><dd>${formatPoids(b.poids_attendu_kg)}</dd>
           <dt>Livreur</dt><dd>${esc(b.livreur_prenom || '—')}</dd>
           <dt>Créneau</dt><dd>${esc(b.creneau)}</dd></dl>
-        <button class="btn" type="button" data-action="controler" data-id="${b.bon_id}">${icone('balance')}Contrôler l’enlèvement</button>
+        <div class="actions">
+          <button class="btn" type="button" data-action="controler" data-id="${b.bon_id}">${icone('balance')}Contrôler l’enlèvement</button>
+          <button class="btn btn--texte btn--petit" type="button" data-action="imprimer-bon" data-id="${b.bon_id}">Bon (PDF)</button>
+        </div>
       </article>`).join('')}</div></section>`;
   }
   zone.innerHTML = html;
@@ -152,9 +158,14 @@ function ongletDeclarer() {
         <div class="champ" id="bloc-poids"><label for="poids">Poids d’un sac (kg)</label><input id="poids" type="number" min="1" step="1" value="50" inputmode="numeric"></div>
       </div>
       <div class="champ"><label for="quantite">Quantité proposée</label><input id="quantite" type="number" min="1" step="1" inputmode="numeric" required></div>
+      <div class="champ"><span class="libelle">Photo(s) du produit (vérification de la qualité)</span><div id="photos-declaration"></div></div>
       <button class="btn btn--bloc" type="submit">Enregistrer et vérifier le lot</button>
     </form>`;
   const form = document.getElementById('form-declarer');
+  const photos = champPhotos(document.getElementById('photos-declaration'), {
+    libelle: 'Importer ou prendre une photo du produit', max: 3, id: 'photos-decl-relais'
+  });
+  form.addEventListener('erreur-photo', (e) => afficherMessage(e.detail, 'erreur'));
   const majUnite = () => {
     const p = PRODUITS[form.produit.value];
     form.unite.value = p.unite;
@@ -168,17 +179,25 @@ function ongletDeclarer() {
     e.preventDefault();
     const quantite = Number(form.quantite.value);
     if (!Number.isInteger(quantite) || quantite < 1) return afficherMessage('Indiquez une quantité supérieure à 0.', 'erreur');
+    if (!photos.fichiers().length) return afficherMessage('Ajoutez au moins une photo du produit pour vérifier la qualité.', 'erreur');
     await pendant(e.submitter, async () => {
-      const { data: idLot, error } = await supabase.rpc('declarer_lot', {
-        p_producteur_id: form.producteur.value,
-        p_produit: form.produit.value,
-        p_unite: form.unite.value,
-        p_poids_unitaire_kg: form.unite.value === 'kg' ? 1 : Number(form.poids.value),
-        p_quantite: quantite
-      });
-      if (error) return afficherErreur(error);
-      location.href = `${RACINE}relais/verifier.html?id=${encodeURIComponent(idLot)}`;
-    }, 'Enregistrement…');
+      try {
+        const { data: idLot, error } = await supabase.rpc('declarer_lot', {
+          p_producteur_id: form.producteur.value,
+          p_produit: form.produit.value,
+          p_unite: form.unite.value,
+          p_poids_unitaire_kg: form.unite.value === 'kg' ? 1 : Number(form.poids.value),
+          p_quantite: quantite
+        });
+        if (error) throw error;
+        const chemins = await envoyerPhotos(photos.fichiers(), 'verifications', idLot);
+        const { error: errPhoto } = await supabase.rpc('enregistrer_photos_declaration', { p_lot_id: idLot, p_photos: chemins });
+        if (errPhoto) throw errPhoto;
+        location.href = `${RACINE}relais/verifier.html?id=${encodeURIComponent(idLot)}`;
+      } catch (err) {
+        afficherErreur(err);
+      }
+    }, 'Envoi de la photo…');
   });
 }
 
@@ -217,10 +236,11 @@ function ongletHistorique() {
   const faits = donnees.bons.filter((b) => !(b.bon_statut === 'emis' || (b.bon_statut === 'confirme' && b.commande_statut === 'payee')));
   if (!faits.length) return etatVide(zone, 'Aucun enlèvement pour le moment.');
   zone.innerHTML = `<div class="tableau-conteneur"><table>
-    <thead><tr><th>Commande</th><th>Produit</th><th>Producteur</th><th class="nombre">Poids contrôlé</th><th>Bon d’achat</th></tr></thead>
+    <thead><tr><th>Commande</th><th>Produit</th><th>Producteur</th><th class="nombre">Poids contrôlé</th><th>Bon d’achat</th><th></th></tr></thead>
     <tbody>${faits.map((b) => `<tr><td>${esc(b.reference)}</td><td>${esc(nomProduit(b.produit))} · ${formatQuantite(b.quantite, b.unite)}</td>
       <td>${esc(`${b.producteur_prenom} ${b.producteur_nom}`.trim())}</td><td class="nombre">${b.poids_controle_kg ? formatPoids(b.poids_controle_kg) : '—'}</td>
-      <td>${badge(STATUTS_BON, b.bon_statut)}${b.motif ? `<br><span class="petit texte-doux">${esc(b.motif)}</span>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
+      <td>${badge(STATUTS_BON, b.bon_statut)}${b.motif ? `<br><span class="petit texte-doux">${esc(b.motif)}</span>` : ''}</td>
+      <td><button class="btn btn--texte btn--petit" type="button" data-action="imprimer-bon" data-id="${b.bon_id}">Bon (PDF)</button></td></tr>`).join('')}</tbody></table></div>`;
 }
 
 function dessiner() {
@@ -254,6 +274,7 @@ zone.addEventListener('click', async (e) => {
   }
 
   if (b.dataset.action === 'controler') ouvrirControle(bon);
+  if (b.dataset.action === 'imprimer-bon' && bon) imprimerBonAchat(bon);
 
   if (b.dataset.action === 'modifier-lot' || b.dataset.action === 'renouveler-lot') {
     const lot = donnees.lots.find((x) => x.id === b.dataset.id);
@@ -354,6 +375,68 @@ function ouvrirControle(bon) {
   });
 }
 
+function imprimerBonAchat(bon) {
+  const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Bon d’achat ${esc(bon.reference)} — AgriConnect</title>
+    <style>
+      body { font-family: Arial, sans-serif; color: #1b241d; max-width: 640px; margin: 28px auto; font-size: 13px; }
+      header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #1B5E20; padding-bottom: 12px; margin-bottom: 16px; }
+      h1 { color: #1B5E20; margin: 0 0 4px; font-size: 21px; }
+      .infos { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 18px; }
+      .boite { border: 1px solid #d7ded8; border-radius: 6px; padding: 10px 12px; }
+      .boite h2 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; color: #1B5E20; }
+      .boite p { margin: 2px 0; }
+      table { width: 100%; border-collapse: collapse; margin: 14px 0; }
+      th, td { border-bottom: 1px solid #d7ded8; padding: 8px 6px; text-align: left; }
+      th { background: #eef5ef; font-weight: 700; }
+      .nombre { text-align: right; white-space: nowrap; }
+      .total td { border-top: 2px solid #1b241d; border-bottom: 0; font-size: 15px; font-weight: 700; padding-top: 10px; }
+      .signatures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 28px; }
+      .sig { border: 1px dashed #b5c2b7; border-radius: 6px; padding: 10px; min-height: 68px; font-size: 11px; color: #555; }
+    </style></head><body>
+    <header>
+      <div><h1>AgriConnect Sénégal</h1><p style="margin:0;color:#555">Point relais : ${esc(point.nom)} (${esc(point.commune)})</p></div>
+      <div style="text-align:right"><strong>BON D’ACHAT PRODUCTEUR</strong><br>Commande ${esc(bon.reference)}<br>Émis le ${esc(formatDateHeure(bon.created_at))}</div>
+    </header>
+    <div class="infos">
+      <div class="boite">
+        <h2>Producteur</h2>
+        <p><strong>${esc(`${bon.producteur_prenom} ${bon.producteur_nom}`.trim())}</strong></p>
+        <p>Tél. : ${esc(formatTelephone(bon.producteur_telephone))}</p>
+        <p>Statut bon : ${esc(STATUTS_BON[bon.bon_statut]?.libelle || bon.bon_statut)}</p>
+      </div>
+      <div class="boite">
+        <h2>Enlèvement &amp; transport</h2>
+        <p>Livreur : ${esc(bon.livreur_prenom || '—')}</p>
+        <p>Créneau : ${esc(bon.creneau || '—')}</p>
+        <p>Poids attendu : ${esc(formatPoids(bon.poids_attendu_kg))}</p>
+        ${bon.poids_controle_kg ? `<p>Poids contrôlé : <strong>${esc(formatPoids(bon.poids_controle_kg))}</strong></p>` : ''}
+      </div>
+    </div>
+    <table>
+      <thead><tr><th>Produit</th><th class="nombre">Quantité</th><th class="nombre">Montant producteur</th></tr></thead>
+      <tbody>
+        <tr><td>${esc(nomProduit(bon.produit))}</td><td class="nombre">${esc(formatQuantite(bon.quantite, bon.unite))}</td><td class="nombre">${esc(formatFCFA(bon.montant))}</td></tr>
+        <tr class="total"><td colspan="2">Net à verser au producteur (après contrôle conforme)</td><td class="nombre">${esc(formatFCFA(bon.montant))}</td></tr>
+      </tbody>
+    </table>
+    <div class="signatures">
+      <div class="sig"><strong>Producteur</strong><br>Signature / empreinte</div>
+      <div class="sig"><strong>Point relais</strong><br>Contrôle &amp; cachet</div>
+      <div class="sig"><strong>Livreur</strong><br>Prise en charge</div>
+    </div>
+  </body></html>`;
+  const cadre = document.createElement('iframe');
+  cadre.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+  document.body.appendChild(cadre);
+  cadre.contentDocument.open();
+  cadre.contentDocument.write(html);
+  cadre.contentDocument.close();
+  cadre.contentWindow.focus();
+  cadre.contentWindow.print();
+  setTimeout(() => cadre.remove(), 2000);
+}
+
 if (params.get('verifie')) afficherMessage('Lot vérifié : il est au catalogue.', 'succes');
 boutonsOnglets.querySelectorAll('[data-onglet]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.onglet === onglet)));
 charger();
+ecouterTempsReel('relais-tableau', ['lots', 'bons_achat', 'commandes'], charger, { peutActualiser: () => onglet !== 'declarer' });

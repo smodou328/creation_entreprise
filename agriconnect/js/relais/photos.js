@@ -73,7 +73,7 @@ export async function envoyerPhotos(fichiers, bucket, dossier) {
   return chemins;
 }
 
-const IMAGES_REELLES = /^\/img\/produits\/(oignon|pomme_de_terre|tomate|concombre|carotte|chou|poivron|salade|mil|mais|riz_local|niebe|arachide|livraison)\.svg$/;
+const IMAGES_REELLES = /^\/img\/produits\/(oignon|pomme_de_terre|tomate|concombre|carotte|chou|poivron|salade|mil|mais|riz_local|niebe|arachide|livraison|controle)\.svg$/;
 
 function normaliserCheminDemo(chemin) {
   return chemin.replace(IMAGES_REELLES, '/img/produits/$1.jpg');
@@ -114,15 +114,15 @@ export async function urlsPhotosPrivees(chemins, bucketParDefaut) {
 //   const champ = champPhotos(conteneur, { libelle: 'Photo du lot', max: 3 });
 //   champ.fichiers()  → tableau des File choisis
 // ---------------------------------------------------------------------
-export function champPhotos(conteneur, { libelle = 'Prendre une photo', max = 3, id = 'photos' } = {}) {
+export function champPhotos(conteneur, { libelle = 'Importer ou prendre une photo', max = 3, id = 'photos' } = {}) {
   let fichiers = [];
   conteneur.innerHTML = `
     <div class="photos-apercu" aria-live="polite"></div>
     <label class="bouton-photo" for="${id}">
       ${icone('photo')}<span>${esc(libelle)}</span>
-      <input id="${id}" type="file" accept="image/*" capture="environment" ${max > 1 ? 'multiple' : ''}>
+      <input id="${id}" type="file" accept="image/*" ${max > 1 ? 'multiple' : ''}>
     </label>
-    <p class="aide petit texte-doux">Photo réduite automatiquement avant l’envoi (moins de 300 Ko).</p>`;
+    <p class="aide petit texte-doux">Importez depuis votre galerie ou prenez une photo (réduite automatiquement à moins de 300 Ko).</p>`;
   const apercu = conteneur.querySelector('.photos-apercu');
   const entree = conteneur.querySelector('input');
   const bouton = conteneur.querySelector('.bouton-photo');

@@ -6,9 +6,8 @@
 import { supabase } from '../commun/config.js';
 import { getProfil, accueilDuRole } from '../commun/auth.js';
 import { afficherLayout } from '../commun/layout.js';
+import { formatNombre } from '../commun/format.js';
 import { icone } from '../commun/icones.js';
-import { etatVide } from '../commun/ui.js';
-import { renderCarteLot } from './carte-lot.js';
 
 const profil = await getProfil();
 afficherLayout(profil);
@@ -25,6 +24,7 @@ document.getElementById('etapes').innerHTML = ETAPES.map(([ic, titre, texte]) =>
 
 document.getElementById('titre-producteurs').innerHTML = `${icone('feuille')}Producteurs`;
 document.getElementById('titre-acheteurs').innerHTML = `${icone('partenaires')}Acheteurs`;
+document.getElementById('btn-voir-catalogue').innerHTML = `${icone('panier')}Accéder au catalogue${icone('droite')}`;
 
 const ATOUTS = [
   ['lien', 'Mise en relation directe', 'producteurs et acheteurs'],
@@ -41,17 +41,31 @@ if (profil && profil.role !== 'client') {
     `<a class="btn" href="${accueilDuRole(profil.role)}">Mon espace</a>`);
 }
 
-// Produits du moment : 1 lot représentatif par produit (sans duplication)
-const zone = document.getElementById('produits-moment');
-const { data, error } = await supabase.from('v_catalogue').select('*').order('verifie_le', { ascending: false }).limit(60);
-const vus = new Set();
-const uniques = (data || []).filter((lot) => {
-  if (vus.has(lot.produit)) return false;
-  vus.add(lot.produit);
-  return true;
-}).slice(0, 6);
-if (error || !uniques.length) {
-  etatVide(zone, error ? 'Le catalogue est momentanément indisponible.' : 'Aucun lot vérifié pour le moment.');
-} else {
-  zone.innerHTML = uniques.map((lot) => renderCarteLot(lot)).join('');
+// Compteurs réels en direct sur la page d'accueil
+const [{ data: stats }, { count: nbLotsFallback }, { count: nbRelaisFallback }] = await Promise.all([
+  supabase.rpc('stats_accueil'),
+  supabase.from('v_catalogue').select('id', { count: 'exact', head: true }),
+  supabase.from('points').select('id', { count: 'exact', head: true }).eq('type', 'relais')
+]);
+
+const nbLots = stats?.lots_disponibles ?? (nbLotsFallback || 0);
+const nbProd = stats?.producteurs_qualifies ?? 0;
+const nbRelais = stats?.points_relais ?? (nbRelaisFallback || 0);
+const nbLivrees = stats?.livraisons_reussies ?? 0;
+
+if (nbLots > 0) {
+  document.getElementById('resume-catalogue').textContent =
+    `${formatNombre(nbLots)} lots agricoles vérifiés actuellement disponibles (légumes frais, céréales et légumineuses).`;
 }
+
+const cartesChiffres = [
+  [icone('verifie'), formatNombre(nbLots), 'Lots vérifiés disponibles'],
+  [icone('feuille'), formatNombre(nbProd), 'Producteurs qualifiés'],
+  [icone('magasin'), formatNombre(nbRelais), 'Points relais actifs'],
+  [icone('camion'), formatNombre(nbLivrees), 'Commandes livrées']
+];
+document.getElementById('chiffres-accueil').innerHTML = cartesChiffres.map(([ic, val, lib]) => `
+  <div class="chiffre-cle">
+    <span class="chiffre-cle__icone" aria-hidden="true">${ic}</span>
+    <div><strong>${val}</strong><span>${lib}</span></div>
+  </div>`).join('');

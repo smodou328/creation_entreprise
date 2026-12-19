@@ -12,6 +12,7 @@ import { esc, formatFCFA, formatQuantite, formatPoids, formatDateHeure, formatTe
 import { icone } from '../commun/icones.js';
 import { etatVide, afficherErreur, afficherMessage, confirmer, ouvrirFenetre, activerOnglets, pendant } from '../commun/ui.js';
 import { STATUTS_COMMANDE, STATUTS_BON, ETAPES_TRANSPORT, badge, nomProduit } from '../commun/statuts.js';
+import { ecouterTempsReel } from '../commun/temps-reel.js';
 import { champPhotos, envoyerPhotos } from '../relais/photos.js';
 import { demarrerCompteARebours, arreterTousLesComptes } from './compte-a-rebours.js';
 
@@ -60,9 +61,16 @@ async function charger() {
   dessiner();
 }
 
+function lienGpsAdresse(adresse) {
+  const m = String(adresse || '').match(/GPS\s*[:(]?\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/i);
+  if (!m) return '';
+  const url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${m[1]},${m[2]}`)}`;
+  return ` · <a href="${url}" target="_blank" rel="noopener">Itinéraire GPS</a>`;
+}
+
 function trajet(m) {
   const destination = m.mode_reception === 'domicile'
-    ? `À domicile — ${esc(m.zone)}${m.adresse ? ` : ${esc(m.adresse)}` : ''}`
+    ? `À domicile — ${esc(m.zone)}${m.adresse ? ` : ${esc(m.adresse)}${lienGpsAdresse(m.adresse)}` : ''}`
     : `${esc(m.retrait_nom)}, ${esc(m.retrait_commune)}`;
   return `<div class="mission__trajet">
       ${icone('magasin')}<span><strong>Enlèvement :</strong> ${esc(m.enlevement_nom)}, ${esc(m.enlevement_commune)}</span>
@@ -203,3 +211,4 @@ liste.addEventListener('click', async (e) => {
 });
 
 charger();
+ecouterTempsReel('livreur-missions', ['commandes', 'bons_achat'], charger);

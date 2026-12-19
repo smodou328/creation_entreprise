@@ -3,6 +3,7 @@
 // Connexion, mot de passe oublié, choix d'un nouveau mot de passe.
 // =====================================================================
 
+import { RACINE } from '../commun/chemins.js';
 import { supabase } from '../commun/config.js';
 import { getProfil, getErreurProfil, accueilDuRole } from '../commun/auth.js';
 import { afficherLayout, libelleRole } from '../commun/layout.js';
@@ -101,7 +102,7 @@ document.getElementById('form-oubli').addEventListener('submit', async (e) => {
   e.preventDefault();
   const email = document.getElementById('email-oubli').value.trim();
   if (!email) return;
-  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}/connexion.html` });
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: new URL(`${RACINE}connexion.html`, location.href).href });
   if (error) return afficherErreur(error);
   afficherMessage('Si un compte existe pour cet e-mail, un lien vient d’être envoyé.', 'succes', 8000);
   montrer('connexion');
