@@ -25,6 +25,8 @@ if (profil && profil.role !== 'client') {
 function rendreTextesAccueil() {
   const heroH1 = document.querySelector('.hero h1');
   if (heroH1) heroH1.innerHTML = t('hero_h1', 'Du champ à votre table, <em>en toute confiance</em>');
+  const heroSub = document.getElementById('hero-sous-titre');
+  if (heroSub) heroSub.textContent = t('hero_sous_titre', 'Produits frais et récoltes locales vérifiés par nos points relais, livrés partout au Sénégal.');
   const actionsHero = document.getElementById('actions-hero');
   if (actionsHero) {
     const btnEspace = document.getElementById('btn-mon-espace');

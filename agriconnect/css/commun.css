@@ -122,6 +122,7 @@ a:hover { color: var(--color-agri-vert); }
   border-radius: var(--rayon-petit);
   white-space: nowrap;
 }
+.entete .btn-inscrire-web { display: none; }
 @media (min-width: 480px) {
   .entete { padding: var(--espace-2) var(--marge-page); gap: var(--espace-2); min-height: 60px; }
   .logo img { width: 34px; height: 34px; }
@@ -1062,6 +1063,7 @@ td.nombre, th.nombre { text-align: right; font-variant-numeric: tabular-nums; }
   .entete { height: 60px; }
   .logo img { width: 40px; height: 40px; }
   .entete .btn-entete { min-height: 42px; padding: 0 16px; font-size: 15px; }
+  .entete .btn-inscrire-web { display: inline-flex; }
   .puce-compte { max-width: none; }
   .btn-menu-mobile, .btn-deconnexion-mobile, .nav-fermer { display: none; }
   body.menu-ouvert .nav-voile { display: none; }

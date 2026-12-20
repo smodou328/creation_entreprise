@@ -31,6 +31,7 @@ const WO = {
 
   // Page d'accueil
   hero_h1: 'Li jóge ci tool ba sa taabal, <em>ci wóolu gu mat</em>',
+  hero_sous_titre: 'Mbay yu bees te poyin rële yi seet, ñu jébbal la ko ci Senegaal bépp.',
   hero_voir_catalogue: 'Xool mbay mi',
   hero_partenaire: 'Bokk ci àndandoo yi',
   hero_mon_espace: 'Sama barab',

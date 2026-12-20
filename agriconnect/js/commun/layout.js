@@ -146,18 +146,17 @@ export function afficherLayout(profil, compteurs = {}) {
     const lib = tradNav(libelle);
     return `<a href="${resoudreHref(href)}" ${actif ? 'aria-current="page"' : ''}>${icone(ic)}<span>${esc(lib)}</span>${n ? `<span class="compteur" aria-label="${n} en attente">${n}</span>` : ''}</a>`;
   }).join('');
+  const lienInscrireMenu = profil ? '' : `<a href="${RACINE}inscription.html" ${ici === '/inscription' ? 'aria-current="page"' : ''}>${icone('profil')}<span>${esc(t('inscrire', 'S’inscrire'))}</span></a>`;
   nav.innerHTML = `
     <div class="nav-entete">
       <span>${esc(profil ? (TITRES_ESPACE[role] || 'Navigation') : 'Menu')}</span>
       <button class="nav-fermer" type="button" id="nav-fermer" aria-label="Fermer le menu">${icone('croix')}</button>
     </div>
-    <div class="nav-liens">${liens}</div>
-    <div class="nav-pied">
-      ${profil
-        ? `<a class="nav-compte" href="${RACINE}profil.html" ${ici === '/profil' ? 'aria-current="page"' : ''}><span class="avatar-initiales" aria-hidden="true">${esc(initialesProfil(profil))}</span><div><strong>${esc(profil.prenom || 'Mon compte')}</strong><small>${esc(libelleRole(profil))}</small></div></a>
-           <button class="nav-deconnexion" type="button" data-deconnexion>${icone('deconnexion')}<span>${esc(t('deconnexion', 'Se déconnecter'))}</span></button>`
-        : `<a class="btn btn--bloc" href="${RACINE}inscription.html">${esc(t('inscrire', 'S’inscrire'))}</a>`}
-    </div>`;
+    <div class="nav-liens">${liens}${lienInscrireMenu}</div>
+    ${profil ? `<div class="nav-pied">
+      <a class="nav-compte" href="${RACINE}profil.html" ${ici === '/profil' ? 'aria-current="page"' : ''}><span class="avatar-initiales" aria-hidden="true">${esc(initialesProfil(profil))}</span><div><strong>${esc(profil.prenom || 'Mon compte')}</strong><small>${esc(libelleRole(profil))}</small></div></a>
+      <button class="nav-deconnexion" type="button" data-deconnexion>${icone('deconnexion')}<span>${esc(t('deconnexion', 'Se déconnecter'))}</span></button>
+    </div>` : ''}`;
   if (!nav.parentElement) entete.insertAdjacentElement('afterend', nav);
 
   // Voile et ouverture/fermeture du menu tiroir sur mobile (visiteur et connecté)
@@ -299,6 +298,78 @@ export function afficherLayout(profil, compteurs = {}) {
   activerLightbox();
   activerBoutonRetourHaut();
   if (profil) initialiserClocheNotifications(profil);
+  else activerScrollSpyAccueil(ici);
+}
+
+let nettoyerScrollSpy = null;
+function activerScrollSpyAccueil(ici) {
+  nettoyerScrollSpy?.();
+  nettoyerScrollSpy = null;
+  if (ici !== '/') return;
+
+  const liens = [...document.querySelectorAll('.nav-inline a, #navigation .nav-liens a')];
+  if (!liens.length) return;
+
+  const cleLien = (a) => {
+    const h = a.getAttribute('href') || '';
+    if (h.includes('#comment-ca-marche')) return 'comment';
+    if (h.includes('#contact')) return 'contact';
+    if (normaliser(h) === '/') return 'accueil';
+    return '';
+  };
+
+  let actifActuel = '';
+  const appliquer = (cle) => {
+    if (cle === actifActuel) return;
+    actifActuel = cle;
+    liens.forEach((a) => {
+      if (cleLien(a) === cle) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    });
+  };
+
+  let raf = 0;
+  const calculer = () => {
+    raf = 0;
+    const secEtapes = document.getElementById('comment-ca-marche');
+    const secContact = document.getElementById('contact') || document.getElementById('pied');
+    const y = window.scrollY || document.documentElement.scrollTop || 0;
+    const bas = (y + window.innerHeight) >= (document.documentElement.scrollHeight - 80);
+    const topContact = secContact ? secContact.getBoundingClientRect().top : Infinity;
+    const topEtapes = secEtapes ? secEtapes.getBoundingClientRect().top : Infinity;
+
+    if (bas || topContact <= window.innerHeight * 0.55) appliquer('contact');
+    else if (topEtapes <= 180) appliquer('comment');
+    else appliquer('accueil');
+  };
+
+  const surScroll = () => {
+    if (!raf) raf = requestAnimationFrame(calculer);
+  };
+
+  // Clic sur « Accueil » alors qu'on est déjà sur l'accueil : remonte en douceur
+  liens.forEach((a) => {
+    if (cleLien(a) === 'accueil') {
+      a.addEventListener('click', (e) => {
+        e.preventDefault();
+        const reduit = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        window.scrollTo({ top: 0, behavior: reduit ? 'auto' : 'smooth' });
+        if (location.hash) history.replaceState(null, '', location.pathname);
+      });
+    }
+  });
+
+  window.addEventListener('scroll', surScroll, { passive: true });
+  window.addEventListener('resize', surScroll, { passive: true });
+  window.addEventListener('hashchange', surScroll);
+  calculer();
+
+  nettoyerScrollSpy = () => {
+    if (raf) cancelAnimationFrame(raf);
+    window.removeEventListener('scroll', surScroll);
+    window.removeEventListener('resize', surScroll);
+    window.removeEventListener('hashchange', surScroll);
+  };
 }
 
 function activerBoutonRetourHaut() {
