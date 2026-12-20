@@ -16,8 +16,10 @@ import { getLangue, setLangue, t } from './langue.js';
 
 const NAVIGATION = {
   visiteur: [
-    [lien('/index.html'), 'Accueil', 'accueil', null, 'Découvrir AgriConnect et les 4 étapes'],
-    [lien('/catalogue.html'), 'Catalogue', 'panier', null, 'Lots vérifiés et prix garantis']
+    [lien('/index.html'), 'Accueil', 'accueil'],
+    [lien('/catalogue.html'), 'Catalogue', 'panier'],
+    [lien('/index.html#comment-ca-marche'), 'Comment ça marche', 'info'],
+    ['#contact', 'Contact', 'telephone']
   ],
   client: [
     [lien('/catalogue.html'), 'Catalogue', 'panier'],
@@ -92,9 +94,14 @@ export function afficherLayout(profil, compteurs = {}) {
 
   const tradNav = (libelle) => t(`nav_${libelle}`, libelle);
 
+  const resoudreHref = (href) => {
+    if (href.endsWith('#comment-ca-marche') && ici === '/') return '#comment-ca-marche';
+    return href;
+  };
+
   const liensVisiteurInline = (NAVIGATION.visiteur).map(([href, libelle, ic]) => {
-    const actif = normaliser(href) === ici;
-    return `<a href="${href}" ${actif ? 'aria-current="page"' : ''}>${icone(ic)}<span>${esc(tradNav(libelle))}</span></a>`;
+    const actif = !href.includes('#') && normaliser(href) === ici;
+    return `<a href="${resoudreHref(href)}" ${actif ? 'aria-current="page"' : ''}>${icone(ic)}<span>${esc(tradNav(libelle))}</span></a>`;
   }).join('');
 
   const boutonLangue = `<button class="btn-langue" type="button" id="btn-langue" title="${lang === 'wo' ? 'Passer en Français' : 'Wàll ci Wolof'}" aria-label="${lang === 'wo' ? 'Passer en Français' : 'Passer en Wolof'}">${icone('globe')}<span>${lang === 'wo' ? 'FR' : 'WO'}</span></button>`;
@@ -131,30 +138,25 @@ export function afficherLayout(profil, compteurs = {}) {
   nav.id = 'navigation';
   nav.className = 'nav-principale';
   nav.setAttribute('aria-label', 'Menu de navigation');
-  const liens = (NAVIGATION[role] || NAVIGATION.visiteur).map(([href, libelle, ic, cle, detail]) => {
-    const actif = normaliser(href) === ici
+  const liens = (NAVIGATION[role] || NAVIGATION.visiteur).map(([href, libelle, ic, cle]) => {
+    const actif = !href.includes('#') && (normaliser(href) === ici
       || (href.startsWith(lien('/admin/')) && ici.startsWith(normaliser(href)))
-      || (href === lien('/relais.html') && ici === lien('/relais/verifier'));
+      || (href === lien('/relais.html') && ici === lien('/relais/verifier')));
     const n = cle ? compteurs[cle] : 0;
     const lib = tradNav(libelle);
-    const texte = detail
-      ? `<span class="nav-lien__texte"><strong>${esc(lib)}</strong><small>${esc(detail)}</small></span>`
-      : `<span>${esc(lib)}</span>`;
-    return `<a href="${href}" ${actif ? 'aria-current="page"' : ''}>${icone(ic)}${texte}${n ? `<span class="compteur" aria-label="${n} en attente">${n}</span>` : ''}</a>`;
+    return `<a href="${resoudreHref(href)}" ${actif ? 'aria-current="page"' : ''}>${icone(ic)}<span>${esc(lib)}</span>${n ? `<span class="compteur" aria-label="${n} en attente">${n}</span>` : ''}</a>`;
   }).join('');
-  const lienConnexionMenu = profil ? '' : `<a href="${RACINE}connexion.html" ${ici === '/connexion' ? 'aria-current="page"' : ''}>${icone('profil')}<span class="nav-lien__texte"><strong>${esc(t('connexion', 'Connexion'))}</strong><small>Accéder à votre espace personnel</small></span></a>`;
   nav.innerHTML = `
     <div class="nav-entete">
-      <span>${esc(profil ? (TITRES_ESPACE[role] || 'Navigation') : 'Menu AgriConnect')}</span>
+      <span>${esc(profil ? (TITRES_ESPACE[role] || 'Navigation') : 'Menu')}</span>
       <button class="nav-fermer" type="button" id="nav-fermer" aria-label="Fermer le menu">${icone('croix')}</button>
     </div>
-    <div class="nav-liens">${liens}${lienConnexionMenu}</div>
+    <div class="nav-liens">${liens}</div>
     <div class="nav-pied">
       ${profil
         ? `<a class="nav-compte" href="${RACINE}profil.html" ${ici === '/profil' ? 'aria-current="page"' : ''}><span class="avatar-initiales" aria-hidden="true">${esc(initialesProfil(profil))}</span><div><strong>${esc(profil.prenom || 'Mon compte')}</strong><small>${esc(libelleRole(profil))}</small></div></a>
            <button class="nav-deconnexion" type="button" data-deconnexion>${icone('deconnexion')}<span>${esc(t('deconnexion', 'Se déconnecter'))}</span></button>`
-        : `<a class="btn btn--bloc" href="${RACINE}inscription.html">${esc(t('creer_compte', 'Créer un compte'))}</a>
-           <p class="petit texte-doux centre" style="margin:4px 0 0">Acheteur, producteur, point relais ou livreur</p>`}
+        : `<a class="btn btn--bloc" href="${RACINE}inscription.html">${esc(t('inscrire', 'S’inscrire'))}</a>`}
     </div>`;
   if (!nav.parentElement) entete.insertAdjacentElement('afterend', nav);
 
@@ -232,7 +234,7 @@ export function afficherLayout(profil, compteurs = {}) {
           <li><a href="${RACINE}inscription.html?role=livreur">Livreurs partenaires</a></li>
         </ul>
       </div>
-      <div class="pied__col">
+      <div class="pied__col" id="contact">
         <h3>Contact</h3>
         <ul class="pied__infos">
           <li>${icone('lieu')}<span>Dakar &amp; zone des Niayes (Mboro, Notto, Pikine), Sénégal</span></li>

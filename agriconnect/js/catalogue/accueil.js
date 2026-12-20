@@ -4,6 +4,7 @@
 // FAQ accordéon.
 // =====================================================================
 
+import { RACINE } from '../commun/chemins.js';
 import { supabase } from '../commun/config.js';
 import { getProfil, accueilDuRole } from '../commun/auth.js';
 import { afficherLayout, activerAlerteInstallAccueil } from '../commun/layout.js';
@@ -41,13 +42,22 @@ function rendreTextesAccueil() {
   if (titreFaq) titreFaq.textContent = t('titre_faq', 'Questions fréquentes');
 
   const etapes = [
-    ['verifie', t('etape1_t', 'Choisissez un lot vérifié'), t('etape1_p', 'Chaque produit du catalogue est déjà pesé, contrôlé et photographié par un point relais, avec un prix clair.')],
-    ['panier', t('etape2_t', 'Commandez et recevez votre devis'), t('etape2_p', 'Choisissez la quantité et la réception (point de retrait ou domicile GPS) : vous recevez un prix livré tout compris, sans surprise.')],
-    ['portefeuille', t('etape3_t', 'Payez en toute sécurité'), t('etape3_p', 'Réglez par Wave ou Orange Money après validation du devis : vous recevez aussitôt votre reçu et un code secret à 6 chiffres.')],
-    ['camion', t('etape4_t', 'Suivez et réceptionnez'), t('etape4_p', 'Suivez votre commande étape par étape. Vous ne remettez votre code qu’à la réception conforme, avec remboursement en cas de litige.')]
+    ['img/etapes/etape-1.jpg', t('etape1_t', 'Choisissez un lot vérifié'), t('etape1_p', 'Chaque produit du catalogue est déjà pesé, contrôlé et photographié par un point relais, avec un prix clair.')],
+    ['img/etapes/etape-2.jpg', t('etape2_t', 'Commandez et recevez votre devis'), t('etape2_p', 'Choisissez la quantité et la réception (point de retrait ou domicile GPS) : vous recevez un prix livré tout compris, sans surprise.')],
+    ['img/etapes/etape-3.jpg', t('etape3_t', 'Payez en toute sécurité'), t('etape3_p', 'Réglez par Wave ou Orange Money après validation du devis : vous recevez aussitôt votre reçu et un code secret à 6 chiffres.')],
+    ['img/etapes/etape-4.jpg', t('etape4_t', 'Suivez et réceptionnez'), t('etape4_p', 'Suivez votre commande étape par étape. Vous ne remettez votre code qu’à la réception conforme, avec remboursement en cas de litige.')]
   ];
-  document.getElementById('etapes').innerHTML = etapes.map(([ic, titre, texte]) => `
-    <li><span class="etapes__icone">${icone(ic)}</span><div><h3>${esc(titre)}</h3><p>${esc(texte)}</p></div></li>`).join('');
+  document.getElementById('etapes').innerHTML = etapes.map(([img, titre, texte], i) => `
+    <li>
+      <span class="etapes__num" aria-hidden="true">${i + 1}</span>
+      <div class="etapes__texte">
+        <h3>${esc(titre)}</h3>
+        <p>${esc(texte)}</p>
+      </div>
+      <div class="etapes__visuel">
+        <img src="${RACINE}${img}" alt="${esc(titre)}" loading="lazy" width="360" height="360" data-lightbox>
+      </div>
+    </li>`).join('');
 
   document.getElementById('titre-producteurs').innerHTML = `${icone('feuille')}${esc(t('producteurs', 'Producteurs'))}`;
   document.getElementById('titre-acheteurs').innerHTML = `${icone('partenaires')}${esc(t('acheteurs', 'Acheteurs'))}`;

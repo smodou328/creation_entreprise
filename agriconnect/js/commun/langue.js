@@ -10,6 +10,8 @@ const WO = {
   // Navigation & en-tête
   nav_Accueil: 'Dal bi',
   nav_Catalogue: 'Mbay mi',
+  'nav_Comment ça marche': 'Nu muy doxe',
+  nav_Contact: 'Jokkoo',
   nav_Commandes: 'Komànd yi',
   nav_Profil: 'Sama kont',
   'nav_Mon espace': 'Sama barab',

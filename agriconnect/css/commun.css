@@ -11,7 +11,9 @@
   --largeur-sidebar: 248px;
 }
 
-html { -webkit-text-size-adjust: 100%; overflow-x: clip; }
+html { -webkit-text-size-adjust: 100%; overflow-x: clip; scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+#comment-ca-marche, #contact { scroll-margin-top: 76px; }
 
 body {
   margin: 0;
@@ -1065,28 +1067,31 @@ td.nombre, th.nombre { text-align: right; font-variant-numeric: tabular-nums; }
   body.menu-ouvert .nav-voile { display: none; }
   .page { padding: var(--espace-5) var(--marge-page) var(--espace-7); }
 
-  /* Visiteur sur ordinateur : Accueil et Catalogue juste à côté de Connexion à droite */
+  /* Visiteur sur ordinateur : navigation centrée au milieu entre le logo et Connexion */
   .nav-inline {
     display: flex;
     align-items: center;
-    gap: var(--espace-2);
-    margin: 0 var(--espace-2) 0 auto;
+    justify-content: center;
+    gap: 4px;
+    margin: 0 auto;
+    min-width: 0;
   }
   .nav-inline a {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     min-height: 40px;
-    padding: 0 var(--espace-3);
+    padding: 0 10px;
     border-radius: var(--rayon-petit);
     color: var(--color-agri-texte-doux);
     text-decoration: none;
     font-family: var(--font-titre);
     font-weight: 600;
-    font-size: 15px;
+    font-size: 14px;
+    white-space: nowrap;
     transition: background-color 0.15s, color 0.15s;
   }
-  .nav-inline a svg { width: 19px; height: 19px; flex-shrink: 0; }
+  .nav-inline a svg { width: 17px; height: 17px; flex-shrink: 0; }
   .nav-inline a:hover { background: var(--color-agri-vert-tres-pale); color: var(--color-agri-vert); }
   .nav-inline a[aria-current="page"] { background: var(--color-agri-vert-pale); color: var(--color-agri-vert); }
 
@@ -1126,6 +1131,10 @@ td.nombre, th.nombre { text-align: right; font-variant-numeric: tabular-nums; }
   body.avec-sidebar .messages,
   body.avec-sidebar .alerte-install { left: calc(var(--largeur-sidebar) + var(--espace-4)); right: var(--espace-4); }
   h1 { font-size: 30px; }
+}
+@media (min-width: 900px) and (max-width: 1120px) {
+  .nav-inline a { padding: 0 8px; font-size: 13.5px; }
+  .nav-inline a svg { display: none; }
 }
 
 /* Pleine largeur responsive pour les pages formulaires (anciennement centrées) */
