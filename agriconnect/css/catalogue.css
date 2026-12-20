@@ -120,30 +120,7 @@
   .hero__recherche button { width: 100%; }
 }
 
-/* Simulateur rapide et FAQ sur l'accueil */
-.simulateur__entete {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--espace-2);
-  margin-bottom: var(--espace-4);
-}
-.simulateur__grille {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--espace-4);
-  align-items: center;
-}
-.simulateur__resultat {
-  padding: var(--espace-4);
-  border-radius: var(--rayon-petit);
-  background: var(--color-agri-vert-tres-pale);
-  border: 1px solid var(--color-agri-bordure);
-  display: flex;
-  flex-direction: column;
-  gap: var(--espace-3);
-}
+/* FAQ sur l'accueil */
 .faq-liste { display: grid; gap: var(--espace-2); }
 .faq-item {
   border-radius: var(--rayon);
@@ -448,7 +425,6 @@
 @media (min-width: 900px) {
   .hero { margin: calc(-1 * var(--espace-5)) calc(-1 * var(--marge-page)) var(--espace-6); }
   .hero__grille { grid-template-columns: 1.2fr 1fr; gap: var(--espace-6); }
-  .simulateur__grille { grid-template-columns: 1.2fr 1fr; }
   .etapes { grid-template-columns: repeat(4, 1fr); }
   .etapes li { flex-direction: column; }
   .fiche { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: var(--espace-5); align-items: start; }

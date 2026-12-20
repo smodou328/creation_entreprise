@@ -1,27 +1,25 @@
 // =====================================================================
 // AgriConnect — accueil.js                                      (Lot 4)
 // Page d'accueil : hero visuel, compteurs animés en direct, étapes,
-// simulateur interactif de prix livré, FAQ accordéon.
+// FAQ accordéon.
 // =====================================================================
 
-import { RACINE } from '../commun/chemins.js';
 import { supabase } from '../commun/config.js';
 import { getProfil, accueilDuRole } from '../commun/auth.js';
 import { afficherLayout, activerAlerteInstallAccueil } from '../commun/layout.js';
-import { esc, formatFCFA, formatNombre, formatPoids, formatQuantite } from '../commun/format.js';
+import { esc, formatNombre } from '../commun/format.js';
 import { icone } from '../commun/icones.js';
-import { nomProduit } from '../commun/statuts.js';
 
 const profil = await getProfil();
 afficherLayout(profil);
 activerAlerteInstallAccueil();
 
-// Comment ça marche, en 4 étapes
+// Comment ça marche (côté client), en 4 étapes
 const ETAPES = [
-  ['verifie', 'Le point relais vérifie', 'Le producteur appelle son point relais, qui photographie, pèse et contrôle le lot.'],
-  ['portefeuille', 'Vous commandez et payez', 'Devis clair (produit + transport), paiement Wave ou Orange Money avant tout achat.'],
-  ['feuille', 'Nous achetons au producteur', 'AgriConnect achète sous contrat, seulement après votre paiement.'],
-  ['camion', 'Un livreur partenaire livre', 'Suivi jusqu’au point de retrait ; la livraison se confirme avec votre code.']
+  ['verifie', 'Choisissez un lot vérifié', 'Chaque produit du catalogue est déjà pesé, contrôlé et photographié par un point relais, avec un prix clair.'],
+  ['panier', 'Commandez et recevez votre devis', 'Choisissez la quantité et la réception (point de retrait ou domicile GPS) : vous recevez un prix livré tout compris, sans surprise.'],
+  ['portefeuille', 'Payez en toute sécurité', 'Réglez par Wave ou Orange Money après validation du devis : vous recevez aussitôt votre reçu et un code secret à 6 chiffres.'],
+  ['camion', 'Suivez et réceptionnez', 'Suivez votre commande étape par étape. Vous ne remettez votre code qu’à la réception conforme, avec remboursement en cas de litige.']
 ];
 document.getElementById('etapes').innerHTML = ETAPES.map(([ic, titre, texte]) => `
   <li><span class="etapes__icone">${icone(ic)}</span><div><h3>${titre}</h3><p>${texte}</p></div></li>`).join('');
@@ -82,16 +80,14 @@ function animerCompteur(el, cible) {
   requestAnimationFrame(etape);
 }
 
-// Chargement en parallèle : compteurs en direct + données réelles du simulateur
-const [{ data: stats }, { data: lotsDispo }, { data: retraits }, { data: tarifsDom }, { count: nbRelaisFallback }] = await Promise.all([
+// Chargement en parallèle : compteurs en direct
+const [{ data: stats }, { count: nbLotsFallback }, { count: nbRelaisFallback }] = await Promise.all([
   supabase.rpc('stats_accueil'),
-  supabase.from('v_catalogue').select('id, produit, unite, poids_unitaire_kg, prix_vente_unitaire, quantite_disponible, route_id').order('prix_vente_unitaire', { ascending: true }).limit(80),
-  supabase.from('points').select('id, nom, commune, route_id').eq('type', 'retrait').order('nom'),
-  supabase.from('tarifs').select('zone, route_id').eq('destination', 'domicile'),
+  supabase.from('v_catalogue').select('id', { count: 'exact', head: true }),
   supabase.from('points').select('id', { count: 'exact', head: true }).eq('type', 'relais')
 ]);
 
-const nbLots = stats?.lots_disponibles ?? (lotsDispo || []).length;
+const nbLots = stats?.lots_disponibles ?? (nbLotsFallback || 0);
 const nbProd = stats?.producteurs_qualifies ?? 0;
 const nbRelais = stats?.points_relais ?? (nbRelaisFallback || 0);
 const nbLivrees = stats?.livraisons_reussies ?? 0;
@@ -114,96 +110,3 @@ zoneChiffres.innerHTML = cartesChiffres.map(([ic, val, lib]) => `
     <div><strong data-cible="${val}">0</strong><span>${lib}</span></div>
   </div>`).join('');
 zoneChiffres.querySelectorAll('[data-cible]').forEach((el) => animerCompteur(el, el.dataset.cible));
-
-// Simulateur interactif de prix livré (connecté aux vrais lots & tarifs)
-const zoneSim = document.getElementById('corps-simulateur');
-const meilleursParProduit = [];
-const vus = new Set();
-for (const l of (lotsDispo || [])) {
-  if (vus.has(l.produit)) continue;
-  vus.add(l.produit);
-  meilleursParProduit.push(l);
-}
-
-if (!meilleursParProduit.length) {
-  document.getElementById('simulateur-accueil').closest('section')?.classList.add('cache');
-} else {
-  const destinations = [
-    ...(retraits || []).map((p) => ({ valeur: `retrait:${p.id}`, libelle: `Point de retrait — ${p.nom} (${p.commune})`, type: 'retrait', id: p.id })),
-    ...[...new Set((tarifsDom || []).map((t) => t.zone).filter(Boolean))].sort().map((z) => ({ valeur: `domicile:${z}`, libelle: `À domicile — ${z}`, type: 'domicile', zone: z }))
-  ];
-
-  zoneSim.innerHTML = `
-    <div class="formulaire">
-      <div class="champ">
-        <label for="sim-produit">Produit vérifié</label>
-        <select id="sim-produit">${meilleursParProduit.map((l) =>
-          `<option value="${esc(l.id)}">${esc(nomProduit(l.produit))} — dès ${formatFCFA(l.prix_vente_unitaire)} / ${l.unite === 'kg' ? 'kg' : 'sac'}</option>`).join('')}</select>
-      </div>
-      <div class="ligne-champs">
-        <div class="champ">
-          <label for="sim-qte">Quantité (<span id="sim-unite">sacs</span>)</label>
-          <input id="sim-qte" type="number" min="1" max="50" value="2" inputmode="numeric">
-        </div>
-        <div class="champ">
-          <label for="sim-dest">Lieu de réception</label>
-          <select id="sim-dest">${destinations.map((d) => `<option value="${esc(d.valeur)}">${esc(d.libelle)}</option>`).join('')}</select>
-        </div>
-      </div>
-    </div>
-    <div class="simulateur__resultat">
-      <ul class="recap">
-        <li><span id="sim-lib-prod">Marchandise</span><strong id="sim-prix-prod">—</strong></li>
-        <li><span>Transport estimé (<span id="sim-poids">—</span>)</span><strong id="sim-prix-trans">—</strong></li>
-        <li class="total"><span>Prix livré estimé</span><span id="sim-total">—</span></li>
-      </ul>
-      <a class="btn btn--accent btn--bloc" id="sim-cta" href="${RACINE}catalogue.html">Voir les lots disponibles</a>
-    </div>`;
-
-  const selProd = document.getElementById('sim-produit');
-  const champQte = document.getElementById('sim-qte');
-  const selDest = document.getElementById('sim-dest');
-  let timerSim;
-
-  function lotActif() {
-    return meilleursParProduit.find((l) => l.id === selProd.value) || meilleursParProduit[0];
-  }
-
-  function majUniteSim(resetQte = false) {
-    const l = lotActif();
-    document.getElementById('sim-unite').textContent = l.unite === 'kg' ? 'kg' : 'sacs';
-    champQte.max = String(l.quantite_disponible);
-    if (resetQte) champQte.value = String(Math.min(l.unite === 'kg' ? 50 : 2, l.quantite_disponible));
-  }
-
-  function calculerSimulation() {
-    const l = lotActif();
-    const q = Math.max(1, Math.min(l.quantite_disponible, Math.floor(Number(champQte.value) || 1)));
-    const poids = q * l.poids_unitaire_kg;
-    const prixProd = q * l.prix_vente_unitaire;
-    document.getElementById('sim-lib-prod').textContent = `${nomProduit(l.produit)} (${formatQuantite(q, l.unite)})`;
-    document.getElementById('sim-prix-prod').textContent = formatFCFA(prixProd);
-    document.getElementById('sim-poids').textContent = formatPoids(poids);
-    document.getElementById('sim-cta').href = `${RACINE}catalogue.html?produit=${encodeURIComponent(l.produit)}`;
-    document.getElementById('sim-cta').innerHTML = `Voir les lots de ${esc(nomProduit(l.produit))}${icone('droite')}`;
-
-    clearTimeout(timerSim);
-    timerSim = setTimeout(async () => {
-      const dest = destinations.find((d) => d.valeur === selDest.value);
-      const { data: prixTrans } = await supabase.rpc('estimer_transport', {
-        p_lot_id: l.id,
-        p_quantite: q,
-        p_point_retrait_id: dest?.type === 'retrait' ? dest.id : null,
-        p_zone: dest?.type === 'domicile' ? dest.zone : null
-      });
-      document.getElementById('sim-prix-trans').textContent = prixTrans ? formatFCFA(prixTrans) : 'selon devis';
-      document.getElementById('sim-total').textContent = prixTrans ? formatFCFA(prixProd + prixTrans) : `${formatFCFA(prixProd)} + transport`;
-    }, 150);
-  }
-
-  selProd.addEventListener('change', () => { majUniteSim(true); calculerSimulation(); });
-  champQte.addEventListener('input', calculerSimulation);
-  selDest.addEventListener('change', calculerSimulation);
-  majUniteSim(true);
-  calculerSimulation();
-}
