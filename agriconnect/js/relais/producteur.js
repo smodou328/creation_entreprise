@@ -18,10 +18,21 @@ const profil = await exigerRole(['producteur']);
 afficherLayout(profil);
 
 const zone = document.getElementById('zone-onglet');
-let onglet = 'bons';
-const d = { fiche: null, point: null, lots: [], bons: [], paiements: [] };
+const params = new URLSearchParams(location.search);
+let onglet = ['bons', 'demandes', 'lots', 'declarer', 'paiements'].includes(params.get('onglet')) ? params.get('onglet') : 'bons';
+const d = { fiche: null, point: null, lots: [], bons: [], paiements: [], demandes: [] };
+let preRemplirDeclaration = null;
 
-activerOnglets(document.getElementById('onglets'), (o) => { onglet = o; dessiner(); });
+const barreOnglets = document.getElementById('onglets');
+activerOnglets(barreOnglets, (o) => { onglet = o; dessiner(); });
+function choisirOnglet(o) {
+  onglet = o;
+  barreOnglets.querySelectorAll('[data-onglet]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.onglet === o)));
+  dessiner();
+}
+if (onglet !== 'bons') {
+  barreOnglets.querySelectorAll('[data-onglet]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.onglet === onglet)));
+}
 
 async function charger() {
   const { data: fiche } = await supabase.from('producteurs').select('*').eq('profil_id', profil.id).maybeSingle();
@@ -30,16 +41,18 @@ async function charger() {
     document.getElementById('entete-producteur').innerHTML = `${icone('feuille')}<div><h1>${esc(profil.prenom)}</h1><p>Fiche producteur introuvable</p></div>`;
     return etatVide(zone, 'Votre fiche producteur n’existe pas encore : contactez AgriConnect.', '', 'alerte');
   }
-  const [point, lots, bons, mvts] = await Promise.all([
+  const [point, lots, bons, mvts, dems] = await Promise.all([
     supabase.from('points').select('nom, commune, horaires').eq('id', fiche.point_relais_id).maybeSingle(),
     supabase.from('lots').select('*').eq('producteur_id', fiche.id).order('created_at', { ascending: false }),
     supabase.from('bons_achat').select('*').eq('producteur_id', fiche.id).order('created_at', { ascending: false }),
-    supabase.from('mouvements').select('*').eq('type', 'paiement_producteur').eq('beneficiaire_id', fiche.id).order('created_at', { ascending: false })
+    supabase.from('mouvements').select('*').eq('type', 'paiement_producteur').eq('beneficiaire_id', fiche.id).order('created_at', { ascending: false }),
+    supabase.from('v_demandes_produits').select('*').order('created_at', { ascending: false })
   ]);
   d.point = point.data;
   d.lots = lots.data || [];
   d.bons = bons.data || [];
   d.paiements = mvts.data || [];
+  d.demandes = dems.error ? [] : (dems.data || []);
 
   const entete = document.getElementById('entete-producteur');
   const pastille = document.getElementById('pastille-live');
@@ -51,7 +64,9 @@ async function charger() {
 
   const aConfirmer = d.bons.filter((b) => b.statut === 'emis').length;
   document.getElementById('n-bons').textContent = aConfirmer;
-  majCompteur('bons', aConfirmer);
+  const elDem = document.getElementById('n-demandes');
+  if (elDem) elDem.textContent = d.demandes.length;
+  majCompteur('bons', aConfirmer + d.demandes.length);
   const total = d.paiements.reduce((s, m) => s + m.montant, 0);
   document.getElementById('indicateurs').innerHTML = `
     <div class="indicateur indicateur--fort"><div class="indicateur__libelle">Paiements reçus (simulés)</div><div class="indicateur__valeur">${formatFCFA(total)}</div></div>
@@ -106,11 +121,77 @@ function ongletLots() {
       <td>${actionsLot(l)}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
+const BADGE_DEMANDE_PROD = {
+  ouverte:      { libelle: 'Produit recherché', ton: 'alerte' },
+  en_recherche: { libelle: 'Recherche en cours', ton: 'info' }
+};
+
+function ongletDemandes() {
+  if (!d.demandes.length) {
+    return etatVide(zone, 'Aucune demande client hors catalogue en cours. Dès qu’un acheteur recherche un produit absent du catalogue, vous serez alerté ici.', '', 'recherche');
+  }
+  const peutDeclarer = !!d.fiche?.qualifie;
+  zone.innerHTML = `
+    <div class="demandes-entete">
+      <div class="demandes-parcours">
+        <span class="demandes-etape"><strong>1</strong> Un client recherche ce produit</span>
+        <span class="demandes-fleche" aria-hidden="true">→</span>
+        <span class="demandes-etape"><strong>2</strong> Vous l’avez ? Déclarez le lot</span>
+        <span class="demandes-fleche" aria-hidden="true">→</span>
+        <span class="demandes-etape"><strong>3</strong> Votre point relais vérifie &amp; publie</span>
+      </div>
+    </div>
+    <div class="grille-demandes">${d.demandes.map((dem) => `
+      <article class="carte carte-demande carte-demande--${esc(dem.statut)}">
+        <header class="carte-demande__tete">
+          <div class="carte-demande__identite">
+            <span class="carte-demande__icone">${icone('paquet')}</span>
+            <div class="carte-demande__titres">
+              <h3>${esc(nomProduit(dem.produit))}</h3>
+              <div class="carte-demande__meta">
+                <span class="carte-demande__qte">${formatQuantite(dem.quantite, dem.unite)}</span>
+                <span class="carte-demande__date">${icone('horloge')}${formatDateHeure(dem.created_at)}</span>
+              </div>
+            </div>
+          </div>
+          ${badge(BADGE_DEMANDE_PROD, dem.statut)}
+        </header>
+
+        <div class="carte-demande__infos">
+          <div class="carte-demande__info">
+            <span class="carte-demande__info-ic">${icone('lieu')}</span>
+            <div>
+              <span class="carte-demande__label">Zone de livraison demandée</span>
+              <strong class="carte-demande__val">${esc(dem.zone || 'Toute zone')}</strong>
+            </div>
+          </div>
+          <div class="carte-demande__info">
+            <span class="carte-demande__info-ic">${icone('magasin')}</span>
+            <div>
+              <span class="carte-demande__label">Point relais de contrôle</span>
+              <strong class="carte-demande__val">${esc(d.point?.nom || 'Votre point relais')}</strong>
+            </div>
+          </div>
+        </div>
+
+        ${dem.commentaire ? `<blockquote class="carte-demande__note"><span>Précisions de l’acheteur</span><p>« ${esc(dem.commentaire)} »</p></blockquote>` : ''}
+
+        <footer class="carte-demande__pied">
+          ${peutDeclarer
+            ? `<button class="btn btn--accent btn--bloc" type="button" data-action="declarer-pour-demande" data-id="${dem.id}">${icone('plus')}J’ai ce produit — Déclarer le lot</button>`
+            : `<p class="petit texte-doux" style="margin:0">Vous pourrez répondre aux demandes dès que votre compte sera qualifié.</p>`}
+        </footer>
+      </article>`).join('')}</div>`;
+}
+
 function ongletDeclarer() {
   if (!d.fiche?.qualifie) return etatVide(zone, 'Vous pourrez déclarer vos lots dès qu’AgriConnect vous aura qualifié.', '', 'horloge');
+  const pre = preRemplirDeclaration;
+  preRemplirDeclaration = null;
   zone.innerHTML = `
     <form id="form-declarer" class="carte formulaire page--etroite" novalidate>
       <h2>Déclarer un produit disponible</h2>
+      ${pre ? `<p class="encadre petit" style="margin:0">${icone('recherche')} <strong>Réponse à la demande client :</strong> ${esc(nomProduit(pre.produit))} (${formatQuantite(pre.quantite, pre.unite)}). Ajoutez une photo : votre point relais vérifiera puis notifiera l’acheteur.</p>` : ''}
       <p class="petit texte-doux">Votre point relais (${esc(d.point?.nom || '')}) vérifiera le lot : photo, pesée, critères. Il apparaîtra ensuite au catalogue.</p>
       <div class="champ"><label for="produit">Produit</label>
         <select id="produit">${Object.entries(PRODUITS).map(([k, p]) => `<option value="${k}">${esc(p.nom)}</option>`).join('')}<option value="__autre__">Autre produit (préciser le nom)…</option></select></div>
@@ -156,6 +237,23 @@ function ongletDeclarer() {
     if (!enKg && Number(f.poids.value) <= 1) f.poids.value = 50;
   });
   maj();
+  if (pre?.produit) {
+    const codeExistant = Object.keys(PRODUITS).find((k) => k === pre.produit || PRODUITS[k].nom.toLowerCase() === pre.produit.toLowerCase());
+    if (codeExistant) {
+      f.produit.value = codeExistant;
+      maj();
+    } else {
+      f.produit.value = '__autre__';
+      maj();
+      champAutre.value = pre.produit;
+    }
+    if (pre.unite) {
+      f.unite.value = pre.unite;
+      document.getElementById('bloc-poids').classList.toggle('cache', pre.unite === 'kg');
+      if (pre.unite === 'sac' && Number(f.poids.value) <= 1) f.poids.value = 50;
+    }
+    if (pre.quantite) f.quantite.value = String(pre.quantite);
+  }
   f.addEventListener('submit', async (e) => {
     e.preventDefault();
     const produitFinal = resoudreProduitSaisi(f.produit.value, champAutre.value);
@@ -200,12 +298,18 @@ function ongletPaiements() {
 }
 
 function dessiner() {
-  ({ bons: ongletBons, lots: ongletLots, declarer: ongletDeclarer, paiements: ongletPaiements }[onglet])();
+  ({ bons: ongletBons, demandes: ongletDemandes, lots: ongletLots, declarer: ongletDeclarer, paiements: ongletPaiements }[onglet] || ongletBons)();
 }
 
 zone.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-action]');
   if (!b) return;
+  if (b.dataset.action === 'declarer-pour-demande') {
+    const dem = d.demandes.find((x) => x.id === b.dataset.id);
+    if (!dem) return;
+    preRemplirDeclaration = { produit: dem.produit, quantite: dem.quantite, unite: dem.unite };
+    return choisirOnglet('declarer');
+  }
   if (b.dataset.action === 'confirmer') {
     if (!await confirmer('Vous fournissez cette quantité, au prix convenu, au point relais.', { titre: 'Confirmer le bon d’achat', oui: 'Je confirme' })) return;
     const { error } = await supabase.rpc('repondre_bon', { p_bon_id: b.dataset.id, p_accepte: true });
@@ -271,4 +375,4 @@ zone.addEventListener('click', async (e) => {
 });
 
 charger();
-ecouterTempsReel('producteur-espace', ['lots', 'bons_achat'], charger, { peutActualiser: () => onglet !== 'declarer' });
+ecouterTempsReel('producteur-espace', ['lots', 'bons_achat', 'demandes_produits'], charger, { peutActualiser: () => onglet !== 'declarer' });

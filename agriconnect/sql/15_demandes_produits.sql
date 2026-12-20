@@ -39,15 +39,18 @@ create policy demandes_produits_lecture on public.demandes_produits
       statut = 'ouverte'
       or point_relais_id = mon_point_relais()
     ))
+    or (mon_role() = 'producteur' and statut in ('ouverte', 'en_recherche'))
   );
 
 revoke all on public.demandes_produits from public, anon;
 grant select on public.demandes_produits to authenticated;
 revoke insert, update, delete on public.demandes_produits from anon, authenticated;
 
--- 2. Vue enrichie (sécurisée : le téléphone client n'est visible qu'aux points relais / admin)
+-- 2. Vue enrichie (sécurisée : le téléphone client n'est visible qu'aux points relais / admin,
+--    et le budget détail client reste masqué aux producteurs)
 create or replace view public.v_demandes_produits as
-select d.id, d.client_id, d.produit, d.quantite, d.unite, d.prix_max_souhaite,
+select d.id, d.client_id, d.produit, d.quantite, d.unite,
+       case when mon_role() <> 'producteur' then d.prix_max_souhaite end as prix_max_souhaite,
        d.zone, d.commentaire, d.statut, d.point_relais_id, d.lot_id,
        d.reponse_relais, d.created_at, d.updated_at,
        case when mon_role() in ('point_relais', 'admin') then cl.prenom end as client_prenom,
@@ -65,7 +68,8 @@ where d.client_id = auth.uid()
    or (mon_role() = 'point_relais' and (
      d.statut = 'ouverte'
      or d.point_relais_id = mon_point_relais()
-   ));
+   ))
+   or (mon_role() = 'producteur' and d.statut in ('ouverte', 'en_recherche'));
 
 revoke all on public.v_demandes_produits from public, anon, authenticated;
 grant select on public.v_demandes_produits to authenticated;

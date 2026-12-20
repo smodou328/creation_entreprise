@@ -67,10 +67,20 @@ async function chargerItems(profil) {
     } else if (profil.role === 'producteur') {
       const { data: fiche } = await supabase.from('producteurs').select('id').eq('profil_id', profil.id).maybeSingle();
       if (fiche) {
-        const [{ data: bons }, { data: lots }] = await Promise.all([
+        const [{ data: bons }, { data: lots }, resDem] = await Promise.all([
           supabase.from('bons_achat').select('id, quantite, created_at').eq('producteur_id', fiche.id).eq('statut', 'emis').limit(10),
-          supabase.from('lots').select('id, produit').eq('producteur_id', fiche.id).eq('statut', 'declare').limit(10)
+          supabase.from('lots').select('id, produit').eq('producteur_id', fiche.id).eq('statut', 'declare').limit(10),
+          supabase.from('v_demandes_produits').select('id, produit, quantite, unite, zone').in('statut', ['ouverte', 'en_recherche']).order('created_at', { ascending: false }).limit(10)
         ]);
+        for (const d of (resDem?.error ? [] : (resDem?.data || []))) {
+          items.push({
+            icone: 'recherche',
+            ton: 'accent',
+            titre: `Produit demandé : ${nomProduit(d.produit)} (${formatQuantite(d.quantite, d.unite)})`,
+            detail: `${d.zone ? `Zone : ${d.zone} — ` : ''}Vous l’avez ? Déclarez un lot !`,
+            href: `${lien('/producteur.html')}?onglet=demandes`
+          });
+        }
         for (const b of (bons || [])) {
           items.push({
             icone: 'portefeuille',
