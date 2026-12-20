@@ -51,86 +51,394 @@
 
 .tuile__nom { font-family: var(--font-titre); font-weight: 700; font-size: 18px; color: var(--color-agri-texte); }
 
-.tuile--wave, .tuile--om { gap: 6px; padding: var(--espace-4) var(--espace-3); }
 .icone-operateur {
-  width: 52px; height: 52px;
-  border-radius: 14px;
+  width: 56px; height: 56px;
+  border-radius: 15px;
   object-fit: contain;
   display: block;
   flex-shrink: 0;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
 }
 .icone-operateur--petit { width: 22px; height: 22px; border-radius: 6px; vertical-align: middle; box-shadow: none; }
 .ligne-operateur { display: inline-flex; align-items: center; gap: 6px; }
+.texte-vert { color: var(--color-agri-vert); }
 
-/* Fenêtre sandbox Wave / Orange Money */
-.sandbox-entete {
+/* Bannière et étapes de la page Paiement */
+.paiement-hero {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--espace-3);
-  margin: calc(-1 * var(--espace-5)) calc(-1 * var(--espace-4)) var(--espace-4);
-  padding: var(--espace-4);
-  color: #fff;
-  border-radius: var(--rayon) var(--rayon) 0 0;
-}
-.sandbox-entete--wave { background: linear-gradient(135deg, #0ea5e9, #0284c7); }
-.sandbox-entete--om { background: linear-gradient(135deg, #18181b, #27272a); border-bottom: 4px solid #ff7900; }
-.sandbox-entete h2 { margin: 0; color: #fff; font-size: 19px; }
-.sandbox-entete p { margin: 2px 0 0; font-size: 13px; opacity: 0.9; }
-
-.sandbox-resume {
-  padding: var(--espace-3);
-  border-radius: var(--rayon-petit);
-  background: var(--color-agri-fond);
-  border: 1px solid var(--color-agri-bordure);
+  justify-content: space-between;
+  gap: var(--espace-4);
+  padding: var(--espace-5);
   margin-bottom: var(--espace-4);
+  border-radius: var(--rayon);
+  background: linear-gradient(135deg, var(--color-agri-vert) 0%, #24722b 100%);
+  color: var(--color-agri-blanc);
+  box-shadow: 0 10px 28px rgba(27, 94, 32, 0.18);
 }
-.sandbox-qr {
+.paiement-hero__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  margin-bottom: 8px;
+  border-radius: var(--rayon-rond);
+  background: rgba(255, 255, 255, 0.16);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.paiement-hero__badge svg { width: 15px; height: 15px; }
+.paiement-hero h1 { color: var(--color-agri-blanc); margin: 0 0 4px; font-size: clamp(22px, 4vw, 28px); }
+.paiement-hero p { margin: 0; opacity: 0.92; font-size: 14.5px; }
+.paiement-hero__droite {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: var(--espace-2);
-  padding: var(--espace-3);
-  margin-bottom: var(--espace-3);
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px 16px;
   border-radius: var(--rayon-petit);
-  border: 1px dashed #38bdf8;
-  background: #f0f9ff;
-  text-align: center;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.2);
 }
-.sandbox-qr svg { width: 112px; height: 112px; background: #fff; padding: 6px; border-radius: 8px; }
+@media (min-width: 640px) {
+  .paiement-hero__droite { align-items: flex-end; text-align: right; }
+}
+.paiement-hero__montant-label { font-size: 12px; opacity: 0.88; text-transform: uppercase; letter-spacing: 0.05em; }
+.paiement-hero__montant { font-family: var(--font-titre); font-size: clamp(24px, 5vw, 30px); line-height: 1.1; }
+.paiement-hero__rebours .rebours { background: rgba(255, 255, 255, 0.95); margin-top: 4px; font-size: 12.5px; }
 
-.sandbox-sms {
+.checkout-steps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espace-3);
+  list-style: none;
+  margin: 0 0 var(--espace-4);
+  padding: 10px var(--espace-3);
+  border-radius: var(--rayon);
+  background: var(--color-agri-blanc);
+  border: 1px solid var(--color-agri-bordure);
+  flex-wrap: wrap;
+}
+.checkout-steps li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-titre);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--color-agri-texte-doux);
+}
+.checkout-steps li span {
+  display: inline-grid;
+  place-items: center;
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  background: var(--color-agri-gris-pale);
+  font-size: 12px;
+}
+.checkout-steps li span svg { width: 14px; height: 14px; }
+.checkout-steps li.active { color: var(--color-agri-vert); }
+.checkout-steps li.active span { background: var(--color-agri-accent); color: var(--color-agri-texte); }
+.checkout-steps li.faite { color: var(--color-agri-vert); }
+.checkout-steps li.faite span { background: var(--color-agri-vert); color: var(--color-agri-blanc); }
+
+/* Sélection Wave / Orange Money */
+.carte-paiement__entete {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--espace-2);
-  padding: var(--espace-3);
-  margin-bottom: var(--espace-3);
-  border-radius: var(--rayon-petit);
+}
+.carte-paiement__entete h2 { margin: 0; font-size: 18px; }
+.tuiles-paiement { display: grid; grid-template-columns: 1fr 1fr; gap: var(--espace-3); }
+.tuile-op {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: var(--espace-4) var(--espace-3);
+  border: 2px solid var(--color-agri-bordure);
+  border-radius: var(--rayon);
+  background: var(--color-agri-blanc);
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+.tuile-op input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+.tuile-op strong { font-family: var(--font-titre); font-size: 17px; color: var(--color-agri-texte); }
+.tuile-op small { font-size: 12.5px; color: var(--color-agri-texte-doux); line-height: 1.3; }
+.tuile-op__check {
+  position: absolute;
+  top: 10px; right: 10px;
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  transform: scale(0.7);
+  transition: opacity 0.15s, transform 0.15s;
+}
+.tuile-op__check svg { width: 14px; height: 14px; color: #fff; }
+.tuile-op:hover { transform: translateY(-2px); }
+.tuile-op--wave:has(input:checked) {
+  border-color: #0ea5e9;
+  background: #f0f9ff;
+  box-shadow: 0 0 0 3px rgba(29, 200, 255, 0.28);
+}
+.tuile-op--wave:has(input:checked) .tuile-op__check { opacity: 1; transform: scale(1); background: #0284c7; }
+.tuile-op--om:has(input:checked) {
+  border-color: #ff7900;
   background: #fff7ed;
-  border: 1px solid #fdba74;
+  box-shadow: 0 0 0 3px rgba(255, 121, 0, 0.24);
+}
+.tuile-op--om:has(input:checked) .tuile-op__check { opacity: 1; transform: scale(1); background: #ff7900; }
+
+.champ-tel-sn {
+  display: flex;
+  align-items: stretch;
+  border: 1.5px solid var(--color-agri-bordure);
+  border-radius: var(--rayon-petit);
+  background: var(--color-agri-blanc);
+  overflow: hidden;
+}
+.champ-tel-sn:focus-within { border-color: var(--color-agri-vert-clair); outline: 3px solid var(--color-agri-vert-pale); }
+.champ-tel-sn__prefixe {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 12px;
+  background: var(--color-agri-fond);
+  border-right: 1px solid var(--color-agri-bordure);
+  font-weight: 600;
+  font-size: 14.5px;
+  white-space: nowrap;
+}
+.champ-tel-sn input { border: 0; border-radius: 0; outline: none; }
+
+.btn-payer-op { color: #fff; border-color: transparent; font-size: 16px; min-height: 52px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14); }
+.btn-payer-op--wave { background: linear-gradient(135deg, #1DC8FF, #0284c7); color: #fff; }
+.btn-payer-op--wave:hover { background: linear-gradient(135deg, #0ea5e9, #0369a1); color: #fff; }
+.btn-payer-op--om { background: linear-gradient(135deg, #ff7900, #ea580c); color: #fff; }
+.btn-payer-op--om:hover { background: linear-gradient(135deg, #ea580c, #c2410c); color: #fff; }
+
+.garanties-paiement {
+  list-style: none;
+  margin: 0;
+  padding: var(--espace-3) 0 0;
+  border-top: 1px solid var(--color-agri-bordure);
+  display: grid;
+  gap: 6px;
+}
+.garanties-paiement li { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--color-agri-texte-doux); }
+.garanties-paiement svg { width: 16px; height: 16px; color: var(--color-agri-vert-clair); flex-shrink: 0; }
+
+.recap-paiement { display: flex; flex-direction: column; gap: var(--espace-4); }
+.recap-paiement__produit { display: flex; align-items: center; gap: var(--espace-3); }
+.recap-paiement__produit img { width: 76px; height: 60px; border-radius: var(--rayon-petit); object-fit: cover; flex-shrink: 0; }
+.recap-paiement__produit h3 { margin: 4px 0 2px; font-size: 17px; }
+.recap-paiement__infos {
+  padding-top: var(--espace-3);
+  border-top: 1px solid var(--color-agri-bordure);
   font-size: 14px;
 }
-.sandbox-sms strong { font-family: var(--font-titre); font-size: 17px; letter-spacing: 2px; color: #c2410c; }
+
+/* Page dédiée opérateur Wave / Orange Money */
+.portail-op {
+  max-width: 860px;
+  margin: 0 auto;
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--color-agri-blanc);
+  border: 1px solid var(--color-agri-bordure);
+  box-shadow: 0 18px 46px rgba(15, 23, 20, 0.14);
+  animation: apparait 0.22s ease-out;
+}
+.portail-op__entete {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-4);
+  padding: var(--espace-5);
+  color: #fff;
+}
+.portail-op--wave .portail-op__entete { background: linear-gradient(135deg, #1DC8FF 0%, #0284c7 100%); }
+.portail-op--om .portail-op__entete { background: linear-gradient(135deg, #111114 0%, #27272a 100%); border-bottom: 5px solid #ff7900; }
+.portail-op__retour {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: var(--rayon-rond);
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font-family: var(--font-titre);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.portail-op__retour:hover { background: rgba(255, 255, 255, 0.24); }
+.portail-op__retour svg { width: 16px; height: 16px; }
+.portail-op__identite { display: flex; align-items: center; gap: var(--espace-3); }
+.portail-op__securite { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; opacity: 0.9; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+.portail-op__securite svg { width: 14px; height: 14px; }
+.portail-op__identite h1 { color: #fff; margin: 2px 0 0; font-size: clamp(20px, 4.5vw, 26px); }
+.portail-op__montant {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--espace-3) var(--espace-4);
+  border-radius: var(--rayon);
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(8px);
+}
+.portail-op__montant span { font-size: 12.5px; opacity: 0.9; }
+.portail-op__montant strong { font-family: var(--font-titre); font-size: clamp(26px, 6vw, 34px); line-height: 1.1; }
+.portail-op--om .portail-op__montant strong { color: #ff9c38; }
+.portail-op__montant small { font-size: 13px; opacity: 0.9; }
+
+.portail-op__corps {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--espace-5);
+  padding: var(--espace-5);
+}
+@media (min-width: 780px) {
+  .portail-op__corps { grid-template-columns: 1fr 1.1fr; align-items: start; }
+}
+.portail-op__col-visuel { display: flex; flex-direction: column; gap: var(--espace-4); }
+.portail-op__details {
+  padding: var(--espace-3);
+  border-radius: var(--rayon-petit);
+  background: var(--color-agri-fond);
+  border: 1px solid var(--color-agri-bordure);
+  font-size: 14px;
+}
+.portail-op__form h2 { margin: 0; font-size: 19px; }
+.portail-op__aide { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
+
+/* Visuel QR Wave */
+.wave-carte-qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: var(--espace-4);
+  border-radius: var(--rayon);
+  background: linear-gradient(180deg, #e0f7ff 0%, #f0f9ff 100%);
+  border: 1.5px solid #7dd3fc;
+  text-align: center;
+}
+.wave-qr-boite {
+  position: relative;
+  width: 156px; height: 156px;
+  padding: 10px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 8px 20px rgba(2, 132, 199, 0.16);
+}
+.wave-qr-boite svg { width: 100%; height: 100%; }
+.wave-qr-centre {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 34px; height: 34px;
+  border-radius: 9px;
+  border: 3px solid #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+
+/* Visuel SMS / USSD Orange Money */
+.om-carte-ussd {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: var(--espace-4);
+  border-radius: var(--rayon);
+  background: linear-gradient(180deg, #fff7ed 0%, #ffedd5 100%);
+  border: 1.5px solid #fdba74;
+}
+.om-ussd__haut { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; color: #9a3412; }
+.om-ussd__puce { padding: 3px 9px; border-radius: 99px; background: #18181b; color: #ff7900; font-weight: 700; font-size: 11.5px; }
+.om-carte-ussd p { margin: 0; font-size: 14px; color: #431407; }
+.om-ussd__code {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--rayon-petit);
+  background: #fff;
+  border: 1px dashed #fb923c;
+}
+.om-ussd__code strong { font-family: var(--font-titre); font-size: 24px; letter-spacing: 5px; color: #ea580c; }
+
+/* Cases visuelles PIN (4) et OTP (6) */
+.cases-secret {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+  cursor: text;
+}
+.cases-secret--6 { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.cases-secret span {
+  display: grid;
+  place-items: center;
+  height: 52px;
+  border-radius: 12px;
+  border: 2px solid var(--color-agri-bordure);
+  background: var(--color-agri-fond);
+  font-family: var(--font-titre);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--color-agri-texte);
+  transition: border-color 0.15s, background-color 0.15s, transform 0.12s;
+}
+.portail-op--wave .cases-secret span.courante,
+.portail-op--wave .cases-secret span.remplie { border-color: #0284c7; background: #f0f9ff; color: #0369a1; }
+.portail-op--om .cases-secret span.courante,
+.portail-op--om .cases-secret span.remplie { border-color: #ff7900; background: #fff7ed; color: #c2410c; }
 
 .saisie-pin {
   font-family: var(--font-titre);
-  font-size: 26px !important;
+  font-size: 24px !important;
   font-weight: 700;
   letter-spacing: 12px;
   text-align: center;
 }
 
+/* Écran d'attente aux couleurs de l'opérateur */
+.ecran-attente--wave { background: linear-gradient(160deg, #e0f7ff 0%, #ffffff 100%); }
+.ecran-attente--om { background: linear-gradient(160deg, #fff7ed 0%, #ffffff 100%); }
+.ecran-attente__carte {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espace-3);
+  max-width: 420px;
+  width: 100%;
+  padding: var(--espace-6) var(--espace-5);
+  border-radius: 20px;
+  background: var(--color-agri-blanc);
+  border: 1px solid var(--color-agri-bordure);
+  box-shadow: 0 20px 50px rgba(15, 23, 20, 0.14);
+}
+.ecran-attente__carte h2, .ecran-attente__carte p { margin: 0; }
+
 .etapes-paiement {
   list-style: none;
-  margin: var(--espace-3) 0 0;
+  margin: var(--espace-2) 0 0;
   padding: 0;
   display: grid;
   gap: var(--espace-2);
   text-align: left;
   width: 100%;
-  max-width: 360px;
 }
 .etapes-paiement li {
   display: flex;
@@ -154,11 +462,14 @@
 }
 
 .succes-paiement {
+  max-width: 580px;
+  margin: 0 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--espace-3);
   text-align: center;
+  padding: var(--espace-5);
 }
 .succes-paiement__icone {
   display: grid;
@@ -167,6 +478,7 @@
   border-radius: 50%;
   background: var(--color-agri-vert);
   color: var(--color-agri-blanc);
+  box-shadow: 0 10px 24px rgba(27, 94, 32, 0.28);
 }
 .succes-paiement__icone svg { width: 40px; height: 40px; }
 
@@ -256,49 +568,61 @@
   gap: var(--espace-3);
   margin: calc(-1 * var(--espace-5)) calc(-1 * var(--espace-4)) var(--espace-4);
   padding: var(--espace-4);
-  background: linear-gradient(135deg, var(--color-agri-vert), var(--color-agri-vert-clair));
+  background: linear-gradient(135deg, var(--color-agri-vert) 0%, #2e7d32 100%);
   color: var(--color-agri-blanc);
   border-radius: var(--rayon) var(--rayon) 0 0;
 }
 .recu-modale__marque { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.recu-modale__marque img { width: 34px; height: 34px; border-radius: 8px; flex-shrink: 0; }
+.recu-modale__marque img { width: 38px; height: 38px; border-radius: 9px; flex-shrink: 0; }
 .recu-modale__marque h2 { margin: 0; color: var(--color-agri-blanc); font-size: 18px; line-height: 1.2; }
 .recu-modale__marque p { margin: 2px 0 0; font-size: 12.5px; opacity: 0.9; font-family: monospace; }
 .recu-modale__tampon {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 5px 11px;
+  padding: 5px 12px;
   border-radius: var(--rayon-rond);
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.35);
   color: var(--color-agri-blanc);
   font-family: var(--font-titre);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   flex-shrink: 0;
 }
 .recu-modale__tampon svg { width: 15px; height: 15px; }
 
+.recu-modale__carte-montant {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-3);
+  padding: var(--espace-3) var(--espace-4);
+  border-radius: var(--rayon);
+  border: 1.5px solid var(--color-agri-bordure);
+  background: var(--color-agri-vert-tres-pale);
+}
+.recu-modale__carte-montant--wave { background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); border-color: #bae6fd; }
+.recu-modale__carte-montant--om { background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%); border-color: #fed7aa; }
 .recu-modale__montant {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: var(--espace-3) var(--espace-2);
-  text-align: center;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
 }
 .recu-modale__montant-label {
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 11.5px;
+  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--color-agri-texte-doux);
 }
 .recu-modale__montant strong {
   font-family: var(--font-titre);
-  font-size: clamp(24px, 6vw, 30px);
+  font-size: clamp(22px, 6vw, 28px);
   color: var(--color-agri-vert);
   line-height: 1.1;
 }
@@ -306,15 +630,40 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 12px;
+  padding: 4px 10px;
   border-radius: var(--rayon-rond);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
-  background: var(--color-agri-gris-pale);
+  background: var(--color-agri-blanc);
   color: var(--color-agri-texte);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
 }
-.recu-modale__operateur--wave { background: #e0f2fe; color: #0369a1; }
-.recu-modale__operateur--om { background: #fff7ed; color: #c2410c; }
+.recu-modale__operateur--wave { color: #0369a1; }
+.recu-modale__operateur--om { color: #c2410c; }
+.recu-modale__qr {
+  flex-shrink: 0;
+  width: 66px; height: 66px;
+  padding: 5px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.06);
+}
+.recu-modale__qr svg { width: 100%; height: 100%; }
+
+.recu-modale__txn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-2);
+  margin-top: var(--espace-3);
+  padding: 8px 12px;
+  border-radius: var(--rayon-petit);
+  background: var(--color-agri-fond);
+  border: 1px solid var(--color-agri-bordure);
+}
+.recu-modale__txn small { display: block; font-size: 11px; color: var(--color-agri-texte-doux); text-transform: uppercase; letter-spacing: 0.04em; }
+.recu-modale__txn code { font-size: 13.5px; font-weight: 700; color: var(--color-agri-texte); }
 
 .recu-modale__separateur {
   height: 1px;
@@ -334,7 +683,7 @@
   margin-top: var(--espace-3);
   padding: var(--espace-3);
   border-radius: var(--rayon-petit);
-  border: 1.5px solid var(--color-agri-vert);
+  border: 1.5px dashed var(--color-agri-vert);
   background: var(--color-agri-blanc);
 }
 .recu-modale__code-haut {
@@ -347,3 +696,5 @@
   font-size: 14px;
   color: var(--color-agri-vert);
 }
+.recu-modale__code-haut span { display: inline-flex; align-items: center; gap: 6px; }
+.recu-modale__code-haut svg { width: 16px; height: 16px; }
