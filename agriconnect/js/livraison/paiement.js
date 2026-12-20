@@ -73,7 +73,7 @@ if (!c) {
   function afficherFormulaire(erreurSimulation = '') {
     zone.innerHTML = `
       <h1>Paiement</h1>
-      <p class="mention-simulation">${icone('info')}<span>Paiement simulé — démonstration. Aucun argent n’est débité et aucun service de paiement réel n’est appelé.</span></p>
+      <p class="mention-simulation">${icone('info')}<span>Mode démonstration : aucun débit réel n’est effectué.</span></p>
       ${erreurSimulation ? `<div class="encadre encadre--erreur section" style="margin-top:12px" role="alert"><strong>Paiement refusé (simulation)</strong><br>${esc(erreurSimulation)} Votre devis reste actif : vous pouvez réessayer.</div>` : ''}
       <div class="grille-2" style="margin-top:16px">
         <div class="devis">
@@ -93,13 +93,13 @@ if (!c) {
                 <input type="radio" name="moyen" value="wave" checked>
                 <img class="icone-operateur" src="${logoOperateur('wave')}" alt="Wave" width="52" height="52">
                 <span class="tuile__nom">Wave</span>
-                <small>QR / PIN · simulé</small>
+                <small>QR / Code PIN</small>
               </label>
               <label class="tuile tuile--om">
                 <input type="radio" name="moyen" value="orange_money">
                 <img class="icone-operateur" src="${logoOperateur('orange_money')}" alt="Orange Money" width="52" height="52">
                 <span class="tuile__nom">Orange Money</span>
-                <small>Code OTP #144# · simulé</small>
+                <small>Code OTP #144#</small>
               </label>
             </div>
           </fieldset>
@@ -275,7 +275,7 @@ if (!c) {
       <div class="succes-paiement carte">
         <div class="succes-paiement__icone">${icone('coche')}</div>
         <h1>Paiement confirmé</h1>
-        <p>Commande <strong>${esc(r.reference)}</strong> payée par <strong>${esc(nomOp)}</strong> (simulé).<br>Le bon d’achat vient d’être envoyé au producteur.</p>
+        <p>Commande <strong>${esc(r.reference)}</strong> payée par <strong>${esc(nomOp)}</strong>.<br>Le bon d’achat vient d’être envoyé au producteur.</p>
         <div class="recu-boite">
           <dl class="details">
             <dt>Opérateur</dt><dd><span class="ligne-operateur"><img class="icone-operateur icone-operateur--petit" src="${logoOperateur(moyen)}" alt="">${esc(nomOp)}</span></dd>

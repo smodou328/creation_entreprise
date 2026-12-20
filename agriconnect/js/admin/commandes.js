@@ -185,7 +185,7 @@ zone.addEventListener('click', async (e) => {
         <button class="btn btn--texte" type="button" data-fermer>Annuler</button></div></form>`
         : `<p class="encadre encadre--accent">Aucun lot de réserve disponible pour ce produit et cette quantité.</p>
         <div class="actions actions--colonne">
-          <button class="btn btn--danger" type="button" data-rembourser-direct>Rembourser le client (${formatFCFA(c.total_livre)}, simulé)</button>
+          <button class="btn btn--danger" type="button" data-rembourser-direct>Rembourser le client (${formatFCFA(c.total_livre)})</button>
           <button class="btn btn--texte" type="button" data-fermer>Fermer</button>
         </div>`}`);
     element.querySelector('#form-remplacer')?.addEventListener('submit', async (ev) => {
@@ -204,7 +204,7 @@ zone.addEventListener('click', async (e) => {
         const { error } = await supabase.rpc('rembourser_commande', { p_commande_id: c.id, p_decision: motif });
         if (error) return afficherErreur(error);
         fermer();
-        afficherMessage('Client remboursé (simulé).', 'succes');
+        afficherMessage('Client remboursé.', 'succes');
         charger();
       }, 'Remboursement…');
     });

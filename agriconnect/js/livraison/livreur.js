@@ -55,7 +55,7 @@ async function charger() {
   majCompteur('missions', dispo.length);
   const total = (gains || []).reduce((s, g) => s + g.montant, 0);
   document.getElementById('indicateurs').innerHTML = `
-    <div class="indicateur indicateur--fort"><div class="indicateur__libelle">Gains (simulés)</div><div class="indicateur__valeur">${formatFCFA(total)}</div></div>
+    <div class="indicateur indicateur--fort"><div class="indicateur__libelle">Gains cumulés</div><div class="indicateur__valeur">${formatFCFA(total)}</div></div>
     <div class="indicateur"><div class="indicateur__libelle">Livraisons effectuées</div><div class="indicateur__valeur">${terminees.filter((m) => ['livree', 'cloturee', 'deposee_point_retrait'].includes(m.statut)).length}</div></div>
     <div class="indicateur"><div class="indicateur__libelle">Ma note</div><div class="indicateur__valeur">${profil.nb_notes ? Number(profil.note_moyenne).toFixed(1).replace('.', ',') + ' / 5' : '—'}</div></div>`;
   dessiner();
@@ -112,7 +112,7 @@ function carte(m) {
       </div>`;
   }
   if (m.montant_livreur && m.livreur_id === profil.id) {
-    suite += `<p class="petit texte-doux" style="margin-top:8px">Votre part : <strong>${formatFCFA(m.montant_livreur)}</strong>${['livree', 'cloturee', 'deposee_point_retrait', 'remboursee'].includes(m.statut) ? ' — payée (simulé)' : ' — payée après la confirmation de la livraison'}</p>`;
+    suite += `<p class="petit texte-doux" style="margin-top:8px">Votre part : <strong>${formatFCFA(m.montant_livreur)}</strong>${['livree', 'cloturee', 'deposee_point_retrait', 'remboursee'].includes(m.statut) ? ' — payée' : ' — payée après la confirmation de la livraison'}</p>`;
   }
   return `<article class="carte">${titre}${suite}</article>`;
 }
@@ -189,7 +189,7 @@ liste.addEventListener('click', async (e) => {
           if (error) throw error;
           if (!data.ok) return afficherMessage(data.message, 'erreur', 7000);
           r.fermer();
-          afficherMessage('Livraison confirmée : vous êtes payé (simulé).', 'succes');
+          afficherMessage('Livraison confirmée : votre rémunération est créditée.', 'succes');
           charger();
         } catch (err) { afficherErreur(err); }
       }, 'Vérification…'));

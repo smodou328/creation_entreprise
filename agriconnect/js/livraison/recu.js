@@ -33,7 +33,7 @@ export function imprimerRecu(d) {
       footer { margin-top: 18px; font-size: 11px; color: #555; text-align: center; }
     </style></head><body>
     <header>
-      <div><h1>AgriConnect Sénégal</h1><div class="badge">PAIEMENT SIMULÉ (DÉMONSTRATION)</div></div>
+      <div><h1>AgriConnect Sénégal</h1><div style="color:#555;font-size:12px">Reçu officiel de paiement</div></div>
       <div class="tampon">PAYÉ</div>
     </header>
     <table>
@@ -41,7 +41,7 @@ export function imprimerRecu(d) {
       <tr><td>N° transaction</td><td>${esc(d.refTxn)}</td></tr>
       <tr><td>Date de paiement</td><td>${esc(d.dateStr)}</td></tr>
       ${d.acheteur ? `<tr><td>Acheteur</td><td>${esc(d.acheteur)}</td></tr>` : ''}
-      <tr><td>Opérateur</td><td>${esc(nomOp)} (simulé)</td></tr>
+      <tr><td>Opérateur</td><td>${esc(nomOp)}</td></tr>
       ${telFmt && telFmt !== '—' ? `<tr><td>Compte débité</td><td>${esc(telFmt)}</td></tr>` : ''}
       <tr><td>Produit</td><td>${esc(d.produit)} · ${esc(formatQuantite(d.quantite, d.unite))}${d.poidsKg ? ` (${esc(formatPoids(d.poidsKg))})` : ''}</td></tr>
       <tr><td>Marchandise</td><td>${esc(formatFCFA(d.prixProduits))}</td></tr>
@@ -50,7 +50,7 @@ export function imprimerRecu(d) {
     </table>
     <p><strong>Réception :</strong> ${esc(d.lieu)}<br><strong>Créneau :</strong> ${esc(d.creneau)}</p>
     ${d.code ? `<div class="code">Code secret de retrait (à remettre à la livraison)<strong>${esc(d.code)}</strong></div>` : ''}
-    <footer>Reçu généré par AgriConnect Sénégal · Prototype de démonstration sans débit réel.</footer>
+    <footer>Reçu généré par AgriConnect Sénégal.</footer>
   </body></html>`;
   const cadre = document.createElement('iframe');
   cadre.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
@@ -86,7 +86,7 @@ export function ouvrirRecuModal(d) {
         <strong>${formatFCFA(d.total)}</strong>
         <div class="recu-modale__operateur ${estWave ? 'recu-modale__operateur--wave' : 'recu-modale__operateur--om'}">
           ${d.moyen ? `<img class="icone-operateur icone-operateur--petit" src="${logoOperateur(d.moyen)}" alt="${esc(nomOp)}">` : ''}
-          <span>${esc(nomOp)} · simulé</span>
+          <span>${esc(nomOp)}</span>
         </div>
       </div>
 
@@ -120,7 +120,7 @@ export function ouvrirRecuModal(d) {
           <p class="petit texte-doux centre" style="margin:0">À communiquer uniquement à la réception de la marchandise.</p>
         </div>` : ''}
 
-      <p class="petit texte-doux centre" style="margin:12px 0 0">Document justificatif (prototype de démonstration — paiement simulé sans débit réel).</p>
+      <p class="petit texte-doux centre" style="margin:12px 0 0">Reçu de paiement AgriConnect Sénégal.</p>
 
       <div class="actions actions--colonne" style="margin-top:16px">
         <button class="btn btn--accent btn--bloc" type="button" id="recu-imprimer">${icone('commandes')}Imprimer / Télécharger PDF</button>

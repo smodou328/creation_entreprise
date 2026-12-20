@@ -10,10 +10,11 @@ import { getProfil } from '../commun/auth.js';
 import { afficherLayout } from '../commun/layout.js';
 import { esc, formatFCFA, formatQuantite, formatDate, formatPoids, tempsRestant } from '../commun/format.js';
 import { icone } from '../commun/icones.js';
-import { etatVide, etoiles } from '../commun/ui.js';
+import { etatVide, etoiles, afficherMessage } from '../commun/ui.js';
 import { nomProduit, imageProduit, CATEGORIES } from '../commun/statuts.js';
 import { urlPhoto } from '../relais/photos.js';
 import { renderCarteLot } from './carte-lot.js';
+import { estFavori, basculerFavori } from './favoris.js';
 
 const profil = await getProfil();
 afficherLayout(profil);
@@ -85,7 +86,17 @@ if (!lot) {
 
       <div class="fiche__droite">
         <div class="fiche__entete">
-          <span class="badge badge--succes">${icone('verifie')}Lot vérifié le ${formatDate(lot.verifie_le)}</span>
+          <div class="fiche__entete-haut">
+            <span class="badge badge--succes">${icone('verifie')}Lot vérifié le ${formatDate(lot.verifie_le)}</span>
+            <div class="fiche__partage">
+              <button class="btn-favori-fiche ${estFavori(lot.id) ? 'actif' : ''}" type="button" id="btn-favori-lot" aria-pressed="${estFavori(lot.id)}" title="Ajouter aux favoris">
+                ${icone('coeur', estFavori(lot.id) ? 'plein' : '')}<span>${estFavori(lot.id) ? 'Enregistré' : 'Favori'}</span>
+              </button>
+              <a class="btn-whatsapp" id="btn-whatsapp-lot" href="https://wa.me/?text=${encodeURIComponent(`🌱 *${nom}* vérifié sur AgriConnect\n💰 ${formatFCFA(lot.prix_vente_unitaire)} / ${unite} · ${formatQuantite(lot.quantite_disponible, lot.unite)} disponibles\n📍 ${lot.point_relais_commune}, ${lot.region}\n👉 ${location.href}`)}" target="_blank" rel="noopener">
+                ${icone('partager')}<span>WhatsApp</span>
+              </a>
+            </div>
+          </div>
           <h1>${esc(nom)}</h1>
           <p class="texte-doux" style="margin:0">${esc(CATEGORIES[lot.categorie] || '')}</p>
           <p class="prix prix--grand" style="margin:0">${formatFCFA(lot.prix_vente_unitaire)} <span class="petit texte-doux">/ ${unite}</span></p>
@@ -125,5 +136,25 @@ if (!lot) {
     if (!b) return;
     document.getElementById('photo-principale').src = b.dataset.photo;
     zone.querySelectorAll('.galerie__miniatures button').forEach((x) => x.setAttribute('aria-current', String(x === b)));
+  });
+
+  const btnFav = document.getElementById('btn-favori-lot');
+  btnFav?.addEventListener('click', () => {
+    const actif = basculerFavori(lot.id);
+    btnFav.classList.toggle('actif', actif);
+    btnFav.setAttribute('aria-pressed', String(actif));
+    btnFav.innerHTML = `${icone('coeur', actif ? 'plein' : '')}<span>${actif ? 'Enregistré' : 'Favori'}</span>`;
+    afficherMessage(actif ? `${nom} ajouté à vos favoris.` : `${nom} retiré de vos favoris.`, 'info', 2500);
+  });
+
+  zone.addEventListener('click', (e) => {
+    const bf = e.target.closest('[data-favori]');
+    if (!bf) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const actif = basculerFavori(bf.dataset.favori);
+    bf.classList.toggle('actif', actif);
+    bf.setAttribute('aria-pressed', String(actif));
+    bf.innerHTML = icone('coeur', actif ? 'plein' : '');
   });
 }

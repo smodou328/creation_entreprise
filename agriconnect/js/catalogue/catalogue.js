@@ -9,9 +9,11 @@ import { getProfil } from '../commun/auth.js';
 import { afficherLayout } from '../commun/layout.js';
 import { esc } from '../commun/format.js';
 import { icone } from '../commun/icones.js';
-import { etatVide, afficherSquelettes } from '../commun/ui.js';
+import { etatVide, afficherSquelettes, afficherMessage } from '../commun/ui.js';
 import { PRODUITS } from '../commun/statuts.js';
+import { t } from '../commun/langue.js';
 import { renderCarteLot } from './carte-lot.js';
+import { getFavoris, basculerFavori } from './favoris.js';
 
 const PAR_PAGE = 20;
 const profil = await getProfil();
@@ -34,6 +36,7 @@ const params = new URLSearchParams(location.search);
 const etat = {
   q: params.get('q') || '',
   produit: params.get('produit') || '',
+  favoris: params.get('favoris') === '1',
   region: params.get('region') || '',
   prix_max: params.get('prix_max') || '',
   qte_min: params.get('qte_min') || '',
@@ -41,8 +44,25 @@ const etat = {
   page: Math.max(0, Number(params.get('page') || 1) - 1)
 };
 
-pastilles.innerHTML = [['', 'Tous'], ...Object.entries(PRODUITS).map(([k, p]) => [k, p.nom])]
-  .map(([code, nom]) => `<button type="button" data-produit="${code}" aria-pressed="${etat.produit === code}">${esc(nom)}</button>`).join('');
+function rendrePastilles() {
+  const nbFav = getFavoris().length;
+  const boutonFav = `<button type="button" class="pastille-favoris" data-filtre-favoris="1" aria-pressed="${etat.favoris}">${icone('coeur', etat.favoris ? 'plein' : '')}${esc(t('cat_favoris', 'Favoris'))}${nbFav ? ` (${nbFav})` : ''}</button>`;
+  pastilles.innerHTML = `<button type="button" data-produit="" aria-pressed="${!etat.favoris && etat.produit === ''}">${esc(t('cat_tous', 'Tous'))}</button>${boutonFav}`
+    + Object.entries(PRODUITS).map(([code, p]) =>
+      `<button type="button" data-produit="${code}" aria-pressed="${!etat.favoris && etat.produit === code}">${esc(p.nom)}</button>`).join('');
+}
+
+function appliquerTextesCatalogue() {
+  const h1 = document.querySelector('.titre-page h1');
+  const p = document.querySelector('.titre-page p');
+  if (h1) h1.textContent = t('cat_titre', 'Catalogue');
+  if (p) p.textContent = t('cat_sous_titre', 'Lots vérifiés par nos points relais : photo, pesée, critères.');
+  champQ.placeholder = t('cat_recherche', 'Produit, commune, village…');
+  document.getElementById('effacer').textContent = t('cat_effacer', 'Effacer les filtres');
+  rendrePastilles();
+}
+
+appliquerTextesCatalogue();
 
 // Lots expirés retirés et réservations dépassées libérées (CDC §7)
 await supabase.rpc('liberer_expires');
@@ -65,6 +85,7 @@ function majAdresse() {
   const p = new URLSearchParams();
   for (const [k, v] of Object.entries(etat)) {
     if (k === 'page') { if (v > 0) p.set('page', v + 1); continue; }
+    if (k === 'favoris') { if (v) p.set('favoris', '1'); continue; }
     if (v && !(k === 'tri' && v === 'recent')) p.set(k, v);
   }
   history.replaceState(null, '', `${location.pathname}${p.toString() ? '?' + p : ''}`);
@@ -76,7 +97,16 @@ async function charger() {
   afficherSquelettes(zone, 6);
   majAdresse();
 
+  const idsFavoris = etat.favoris ? getFavoris() : null;
+  if (etat.favoris && !idsFavoris.length) {
+    nb.textContent = '0 favori';
+    pagination.innerHTML = '';
+    return etatVide(zone, 'Vous n’avez pas encore de lot favori. Touchez le cœur sur un produit pour l’enregistrer.',
+      '<button class="btn btn--secondaire btn--petit" type="button" data-effacer>Voir tout le catalogue</button>', 'coeur');
+  }
+
   let req = supabase.from('v_catalogue').select('*', { count: 'exact' });
+  if (etat.favoris) req = req.in('id', idsFavoris);
 
   // Mot-clé : nom du produit (sans accent), commune, région, village, point relais
   const q = etat.q.replace(/[%,()*:"\\]/g, ' ').trim();
@@ -98,7 +128,7 @@ async function charger() {
     prix_desc: ['prix_vente_unitaire', false],
     validite: ['valide_jusqu_au', true]
   }[etat.tri] || ['verifie_le', false];
-  const grouperParProduit = !etat.produit && !etat.q;
+  const grouperParProduit = !etat.favoris && !etat.produit && !etat.q;
   req = req.order(tri[0], { ascending: tri[1] }).order('id');
   if (grouperParProduit) req = req.limit(200);
   else req = req.range(etat.page * PAR_PAGE, etat.page * PAR_PAGE + PAR_PAGE - 1);
@@ -144,9 +174,9 @@ async function charger() {
 }
 
 function effacer() {
-  Object.assign(etat, { q: '', produit: '', region: '', prix_max: '', qte_min: '', tri: 'recent', page: 0 });
+  Object.assign(etat, { q: '', produit: '', favoris: false, region: '', prix_max: '', qte_min: '', tri: 'recent', page: 0 });
   champQ.value = ''; champRegion.value = ''; champPrix.value = ''; champQte.value = ''; champTri.value = 'recent';
-  pastilles.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.produit === '')));
+  rendrePastilles();
   charger();
 }
 
@@ -166,11 +196,20 @@ form.addEventListener('change', (e) => {
   charger();
 });
 pastilles.addEventListener('click', (e) => {
+  const bf = e.target.closest('[data-filtre-favoris]');
+  if (bf) {
+    etat.favoris = !etat.favoris;
+    if (etat.favoris) etat.produit = '';
+    etat.page = 0;
+    rendrePastilles();
+    return charger();
+  }
   const b = e.target.closest('[data-produit]');
   if (!b) return;
+  etat.favoris = false;
   etat.produit = b.dataset.produit;
   etat.page = 0;
-  pastilles.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  rendrePastilles();
   charger();
 });
 pagination.addEventListener('click', (e) => {
@@ -181,6 +220,26 @@ pagination.addEventListener('click', (e) => {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 });
 document.getElementById('effacer').addEventListener('click', effacer);
-zone.addEventListener('click', (e) => { if (e.target.closest('[data-effacer]')) effacer(); });
+zone.addEventListener('click', (e) => {
+  const favBtn = e.target.closest('[data-favori]');
+  if (favBtn) {
+    e.preventDefault();
+    e.stopPropagation();
+    const actif = basculerFavori(favBtn.dataset.favori);
+    favBtn.classList.toggle('actif', actif);
+    favBtn.setAttribute('aria-pressed', String(actif));
+    favBtn.innerHTML = icone('coeur', actif ? 'plein' : '');
+    rendrePastilles();
+    afficherMessage(actif ? 'Lot ajouté à vos favoris.' : 'Lot retiré de vos favoris.', 'info', 2200);
+    if (etat.favoris && !actif) charger();
+    return;
+  }
+  if (e.target.closest('[data-effacer]')) effacer();
+});
+
+window.addEventListener('agri:langue', () => {
+  appliquerTextesCatalogue();
+  charger();
+});
 
 charger();

@@ -245,6 +245,25 @@
 .carte-lot:hover .carte-lot__image img { transform: scale(1.05); }
 .carte-lot__image .badge { position: absolute; top: var(--espace-2); left: var(--espace-2); background: var(--color-agri-blanc); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12); }
 .carte-lot__image .carte-lot__stock-bas { left: auto; right: var(--espace-2); background: var(--color-agri-accent-pale); color: var(--color-agri-accent-fonce); }
+.btn-favori {
+  position: absolute;
+  right: var(--espace-2);
+  bottom: var(--espace-2);
+  z-index: 2;
+  display: inline-grid;
+  place-items: center;
+  width: 36px; height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--color-agri-texte-doux);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16);
+  cursor: pointer;
+  transition: transform 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+.btn-favori svg { width: 19px; height: 19px; }
+.btn-favori:hover { transform: scale(1.08); color: #e11d48; }
+.btn-favori.actif { color: #e11d48; background: #fff1f2; }
 .carte-lot__corps { flex: 1; display: flex; flex-direction: column; gap: 5px; padding: var(--espace-3) var(--espace-4) var(--espace-4); }
 .carte-lot__corps h3 { margin: 0; font-size: 18px; }
 .carte-lot__corps p { margin: 0; }
@@ -317,6 +336,9 @@
   cursor: pointer;
 }
 .pastilles-produits button[aria-pressed="true"] { background: var(--color-agri-vert); border-color: var(--color-agri-vert); color: var(--color-agri-blanc); }
+.pastilles-produits .pastille-favoris { display: inline-flex; align-items: center; gap: 6px; border-color: #fda4af; color: #be123c; }
+.pastilles-produits .pastille-favoris svg { width: 16px; height: 16px; }
+.pastilles-produits .pastille-favoris[aria-pressed="true"] { background: #e11d48; border-color: #e11d48; color: #fff; }
 
 /* ------------------------------------------------------------- Fiche lot */
 .fiche { display: grid; gap: var(--espace-4); }
@@ -350,6 +372,42 @@
 .galerie__miniatures img { width: 100%; height: 100%; object-fit: cover; }
 
 .fiche__entete h1 { margin: 0; }
+.fiche__entete-haut {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-2);
+}
+.fiche__partage { display: inline-flex; align-items: center; gap: 8px; }
+.btn-favori-fiche, .btn-whatsapp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: var(--rayon-rond);
+  font-family: var(--font-titre);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.15s ease, filter 0.15s ease, background-color 0.15s ease;
+}
+.btn-favori-fiche svg, .btn-whatsapp svg { width: 16px; height: 16px; flex-shrink: 0; }
+.btn-favori-fiche {
+  border: 1.5px solid var(--color-agri-bordure);
+  background: var(--color-agri-blanc);
+  color: var(--color-agri-texte-doux);
+}
+.btn-favori-fiche:hover { border-color: #fda4af; color: #e11d48; }
+.btn-favori-fiche.actif { border-color: #fda4af; background: #fff1f2; color: #e11d48; }
+.btn-whatsapp {
+  border: 1.5px solid #16a34a;
+  background: #22c55e;
+  color: #fff;
+}
+.btn-whatsapp:hover { background: #16a34a; color: #fff; transform: translateY(-1px); }
 .criteres { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .criteres li { display: flex; align-items: center; gap: var(--espace-2); }
 .criteres svg { width: 20px; height: 20px; color: var(--color-agri-vert-clair); flex-shrink: 0; }

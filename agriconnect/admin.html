@@ -20,17 +20,19 @@
   <main id="contenu" class="page">
 
     <div class="titre-page"><div><h1>Tableau de bord</h1><p>Commandes, revenus et fonds de réserve, calculés par la base.</p></div>
-      <button class="btn btn--secondaire btn--petit" type="button" id="actualiser">Actualiser</button></div>
+      <div class="titre-page__actions"><button class="btn btn--secondaire btn--petit" type="button" id="actualiser">Actualiser</button></div></div>
     <div id="alertes" class="alertes section"></div>
     <div class="indicateurs section" id="indicateurs"><div class="chargement">Chargement…</div></div>
     <div class="graphiques section">
       <div class="graphique"><h2>Revenus des 14 derniers jours</h2><div class="graphique__zone"><canvas id="graphique-revenus" aria-label="Marges et commissions par jour" role="img"></canvas></div></div>
       <div class="graphique"><h2>Commandes par statut</h2><div class="graphique__zone"><canvas id="graphique-statuts" aria-label="Nombre de commandes par statut" role="img"></canvas></div></div>
+      <div class="graphique"><h2>Ventes par produit (FCFA)</h2><div class="graphique__zone"><canvas id="graphique-produits" aria-label="Chiffre d’affaires par produit" role="img"></canvas></div></div>
+      <div class="graphique"><h2>Paiements Wave vs Orange Money</h2><div class="graphique__zone"><canvas id="graphique-paiements" aria-label="Répartition des moyens de paiement" role="img"></canvas></div></div>
     </div>
     <section class="section"><h2>Détail des montants</h2><div id="detail-montants"></div></section>
     <section class="section" id="section-journal">
       <div class="section__entete">
-        <h2>Journal des transactions (paiements simulés)</h2>
+        <h2>Journal des transactions</h2>
         <div class="actions">
           <button class="btn btn--secondaire btn--petit" type="button" id="export-csv">Exporter CSV</button>
           <button class="btn btn--secondaire btn--petit" type="button" id="export-pdf">Exporter PDF</button>

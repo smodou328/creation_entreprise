@@ -12,7 +12,8 @@ import { afficherLayout, majCompteur } from '../commun/layout.js';
 import { esc, formatFCFA, formatNombre, formatDateHeure } from '../commun/format.js';
 import { icone } from '../commun/icones.js';
 import { afficherErreur, afficherMessage, etatVide, pendant } from '../commun/ui.js';
-import { STATUTS_COMMANDE, TYPES_MOUVEMENT, MOYENS_PAIEMENT, badge } from '../commun/statuts.js';
+import { STATUTS_COMMANDE, TYPES_MOUVEMENT, MOYENS_PAIEMENT, badge, nomProduit } from '../commun/statuts.js';
+import { ecouterTempsReel } from '../commun/temps-reel.js';
 
 const profil = await exigerRole(['admin']);
 afficherLayout(profil);
@@ -30,12 +31,13 @@ Object.entries(TYPES_MOUVEMENT).forEach(([k, v]) => {
 });
 
 async function charger() {
-  const [{ data: s, error }, { data: bonsARemplacer }, { data: codesBloques }, mvts, cmds, profs, prods] = await Promise.all([
+  const [{ data: s, error }, { data: bonsARemplacer }, { data: codesBloques }, mvts, cmds, lotsRes, profs, prods] = await Promise.all([
     supabase.rpc('stats_tableau_bord'),
     supabase.from('bons_achat').select('id, commande_id, statut').in('statut', ['refuse', 'non_conforme']),
     supabase.from('v_codes_admin').select('commande_id').gte('nb_essais', 5),
     supabase.from('mouvements').select('*').order('created_at', { ascending: false }).limit(1000),
-    supabase.from('commandes').select('id, reference').limit(1000),
+    supabase.from('commandes').select('id, reference, lot_id, statut, total_livre, moyen_paiement, paye_le').limit(1000),
+    supabase.from('lots').select('id, produit').limit(1000),
     supabase.from('profils').select('id, prenom, nom'),
     supabase.from('producteurs').select('id, prenom, nom')
   ]);
@@ -90,7 +92,8 @@ async function charger() {
     <tr><td>Fonds de réserve : départ ${formatFCFA(s.fonds_reserve_initial)} − remboursements</td><td class="nombre"><strong>${formatFCFA(s.fonds_reserve)}</strong></td></tr>
   </tbody></table></div>`;
 
-  dessinerGraphiques(s);
+  const produitsParLot = Object.fromEntries((lotsRes.data || []).map((l) => [l.id, l.produit]));
+  dessinerGraphiques(s, cmds.data || [], produitsParLot);
 
   journal.mouvements = mvts.data || [];
   journal.commandes = Object.fromEntries((cmds.data || []).map((c) => [c.id, c.reference]));
@@ -210,7 +213,7 @@ function exporterPDF() {
       .entree { color: #1B5E20; font-weight: 600; }
       .sortie { color: #9a3412; }
     </style></head><body>
-    <h1>AgriConnect — Journal des transactions (simulées)</h1>
+    <h1>AgriConnect — Journal des transactions</h1>
     <p class="meta">${esc(periode)}${filtreType.value ? ` · Type : ${esc(TYPES_MOUVEMENT[filtreType.value]?.libelle)}` : ''} · Généré le ${esc(formatDateHeure(new Date().toISOString()))}</p>
     <div class="totaux">
       <div class="kpi"><small>Opérations</small><strong>${formatNombre(liste.length)}</strong></div>
@@ -238,22 +241,80 @@ function exporterPDF() {
   setTimeout(() => cadre.remove(), 2000);
 }
 
-function dessinerGraphiques(s) {
-  if (!window.Chart) {
-    document.querySelectorAll('.graphique__zone').forEach((z) => {
-      z.innerHTML = '<p class="petit texte-doux">Graphique indisponible hors connexion (Chart.js non chargé).</p>';
-    });
+function barresSecours(idCanvas, lignes, formatter = (v) => formatNombre(v)) {
+  const zone = document.getElementById(idCanvas)?.parentElement;
+  if (!zone) return;
+  if (!lignes.length) {
+    zone.innerHTML = '<p class="petit texte-doux" style="padding-top:24px;text-align:center">Aucune donnée pour le moment.</p>';
     return;
   }
+  const max = Math.max(...lignes.map((l) => l.valeur), 1);
+  zone.innerHTML = `<div class="barres-secours">${lignes.map((l) => `
+    <div class="barre-secours">
+      <div class="barre-secours__haut"><span>${esc(l.libelle)}</span><strong>${esc(formatter(l.valeur))}</strong></div>
+      <div class="barre-secours__piste"><span style="width:${Math.max(4, Math.round((l.valeur / max) * 100))}%;background:${esc(l.couleur || 'var(--color-agri-vert)')}"></span></div>
+    </div>`).join('')}</div>`;
+}
+
+function dessinerGraphiques(s, commandes = [], produitsParLot = {}) {
   const vert = couleur('--color-agri-vert');
+  const vertClair = couleur('--color-agri-vert-clair') || '#2e7d32';
   const accent = couleur('--color-agri-accent');
+  const erreur = couleur('--color-agri-erreur') || '#b71c1c';
   const texte = couleur('--color-agri-texte');
   const bordure = couleur('--color-agri-bordure');
+
+  // Agrégation ventes par produit et répartition Wave / Orange Money
+  const parProduit = {};
+  const parMoyen = { wave: 0, orange_money: 0 };
+  for (const c of commandes) {
+    if (!c.paye_le || c.statut === 'remboursee' || c.statut === 'annulee') continue;
+    const p = produitsParLot[c.lot_id];
+    if (p) parProduit[p] = (parProduit[p] || 0) + (c.total_livre || 0);
+    if (c.moyen_paiement === 'wave') parMoyen.wave += (c.total_livre || 0);
+    else if (c.moyen_paiement === 'orange_money') parMoyen.orange_money += (c.total_livre || 0);
+  }
+  const topProduits = Object.entries(parProduit).sort((a, b) => b[1] - a[1]).slice(0, 7);
+  const statuts = Object.keys(STATUTS_COMMANDE).filter((k) => s.commandes_par_statut?.[k]);
+  const couleurStatut = (k) => ({
+    livree: vert,
+    cloturee: vertClair,
+    payee: '#0284c7',
+    en_transport: accent,
+    devis_envoye: '#eab308',
+    deposee_point_retrait: '#d97706',
+    annulee: '#94a3b8',
+    remboursee: erreur
+  }[k] || vert);
+
+  const jours = s.revenus_par_jour || [];
+  if (!window.Chart) {
+    barresSecours('graphique-revenus', jours.slice(-7).map((j) => ({
+      libelle: j.jour.slice(8, 10) + '/' + j.jour.slice(5, 7),
+      valeur: (j.marges || 0) + (j.commissions || 0),
+      couleur: vert
+    })), formatFCFA);
+    barresSecours('graphique-statuts', statuts.map((k) => ({
+      libelle: STATUTS_COMMANDE[k].libelle,
+      valeur: s.commandes_par_statut[k],
+      couleur: couleurStatut(k)
+    })));
+    barresSecours('graphique-produits', topProduits.map(([k, v]) => ({
+      libelle: nomProduit(k),
+      valeur: v,
+      couleur: vertClair
+    })), formatFCFA);
+    barresSecours('graphique-paiements', [
+      { libelle: 'Wave', valeur: parMoyen.wave, couleur: '#1DC8FF' },
+      { libelle: 'Orange Money', valeur: parMoyen.orange_money, couleur: '#FF7900' }
+    ].filter((x) => x.valeur > 0), formatFCFA);
+    return;
+  }
+
   Chart.defaults.font.family = couleur('--font-texte');
   Chart.defaults.color = texte;
   Object.values(graphiques).forEach((g) => g.destroy());
 
-  const jours = s.revenus_par_jour || [];
   graphiques.revenus = new Chart(document.getElementById('graphique-revenus'), {
     type: 'bar',
     data: {
@@ -270,18 +331,59 @@ function dessinerGraphiques(s) {
     }
   });
 
-  const statuts = Object.keys(STATUTS_COMMANDE).filter((k) => s.commandes_par_statut?.[k]);
   graphiques.statuts = new Chart(document.getElementById('graphique-statuts'), {
     type: 'bar',
     data: {
       labels: statuts.map((k) => STATUTS_COMMANDE[k].libelle),
-      datasets: [{ label: 'Commandes', data: statuts.map((k) => s.commandes_par_statut[k]), backgroundColor: vert, borderRadius: 4 }]
+      datasets: [{ label: 'Commandes', data: statuts.map((k) => s.commandes_par_statut[k]), backgroundColor: statuts.map(couleurStatut), borderRadius: 6 }]
     },
     options: {
       indexAxis: 'y',
       maintainAspectRatio: false,
       plugins: { legend: { display: false } },
       scales: { x: { grid: { color: bordure }, ticks: { precision: 0 } }, y: { grid: { display: false } } }
+    }
+  });
+
+  const paletteProd = [vert, accent, '#0ea5e9', '#16a34a', '#ea580c', '#8b5cf6', '#ca8a04'];
+  graphiques.produits = new Chart(document.getElementById('graphique-produits'), {
+    type: 'bar',
+    data: {
+      labels: topProduits.length ? topProduits.map(([k]) => nomProduit(k)) : ['Aucune vente'],
+      datasets: [{
+        label: 'Chiffre d’affaires',
+        data: topProduits.length ? topProduits.map(([, v]) => v) : [0],
+        backgroundColor: topProduits.length ? topProduits.map((_, i) => paletteProd[i % paletteProd.length]) : [bordure],
+        borderRadius: 6
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => formatFCFA(c.raw) } } },
+      scales: { x: { grid: { color: bordure }, ticks: { callback: (v) => formatNombre(v) } }, y: { grid: { display: false } } }
+    }
+  });
+
+  const totalOp = parMoyen.wave + parMoyen.orange_money;
+  graphiques.paiements = new Chart(document.getElementById('graphique-paiements'), {
+    type: 'doughnut',
+    data: {
+      labels: totalOp > 0 ? ['Wave', 'Orange Money'] : ['Aucun paiement'],
+      datasets: [{
+        data: totalOp > 0 ? [parMoyen.wave, parMoyen.orange_money] : [1],
+        backgroundColor: totalOp > 0 ? ['#1DC8FF', '#FF7900'] : [bordure],
+        borderWidth: 2,
+        borderColor: '#ffffff'
+      }]
+    },
+    options: {
+      maintainAspectRatio: false,
+      cutout: '62%',
+      plugins: {
+        legend: { position: 'bottom' },
+        tooltip: { callbacks: { label: (c) => totalOp > 0 ? `${c.label} : ${formatFCFA(c.raw)} (${Math.round((c.raw / totalOp) * 100)} %)` : 'Aucun paiement' } }
+      }
     }
   });
 }
@@ -295,3 +397,4 @@ filtreRef.addEventListener('input', () => { clearTimeout(minuterieJournal); minu
 // Chart.js est chargé avec « defer » : on attend la fin du chargement de la page
 if (document.readyState === 'complete') charger();
 else window.addEventListener('load', charger, { once: true });
+ecouterTempsReel('admin-dashboard', ['commandes', 'incidents', 'mouvements', 'bons_achat'], charger);

@@ -54,7 +54,7 @@ function imprimerFacture(c) {
     </style></head><body>
     <header>
       <div><h1>AgriConnect Sénégal</h1><p style="margin:0;color:#555">Du champ à votre table, en toute confiance</p></div>
-      <div style="text-align:right"><strong>FACTURE CLIENT</strong><br>${esc(c.reference)}<br><span class="badge">PAIEMENT SIMULÉ</span></div>
+      <div style="text-align:right"><strong>FACTURE CLIENT</strong><br>${esc(c.reference)}</div>
     </header>
     <div class="infos">
       <div class="boite">
@@ -68,7 +68,7 @@ function imprimerFacture(c) {
         <h2>Détails de paiement</h2>
         <p>Commande du : ${esc(formatDateHeure(c.created_at))}</p>
         <p>Payée le : ${esc(c.paye_le ? formatDateHeure(c.paye_le) : '—')}</p>
-        <p>Opérateur : ${esc(MOYENS_PAIEMENT[c.moyen_paiement] || '—')} (simulé)</p>
+        <p>Opérateur : ${esc(MOYENS_PAIEMENT[c.moyen_paiement] || '—')}</p>
         <p>Statut : ${esc(STATUTS_COMMANDE[c.statut]?.libelle || c.statut)}</p>
       </div>
     </div>
@@ -85,7 +85,7 @@ function imprimerFacture(c) {
         <tr class="total"><td colspan="3">Total livré payé</td><td class="nombre">${esc(formatFCFA(c.total_livre))}</td></tr>
       </tbody>
     </table>
-    <footer>Document généré le ${esc(formatDateHeure(new Date().toISOString()))} depuis AgriConnect Sénégal · Prototype de démonstration (paiements Wave/Orange Money simulés).</footer>
+    <footer>Document généré le ${esc(formatDateHeure(new Date().toISOString()))} depuis AgriConnect Sénégal.</footer>
   </body></html>`;
   const cadre = document.createElement('iframe');
   cadre.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
@@ -288,11 +288,11 @@ liste.addEventListener('click', async (e) => {
   }
 
   if (b.dataset.action === 'annuler-payee') {
-    if (!await confirmer('La marchandise n’a pas encore été enlevée : la commande sera annulée et le montant payé remboursé (simulé).',
+    if (!await confirmer('La marchandise n’a pas encore été enlevée : la commande sera annulée et le montant payé remboursé.',
       { titre: 'Annuler et rembourser ?', oui: 'Annuler et rembourser', non: 'Garder', danger: true })) return;
     const { error } = await supabase.rpc('annuler_commande', { p_commande_id: c.id });
     if (error) return afficherErreur(error);
-    afficherMessage('Commande annulée : remboursement effectué (simulé).', 'succes');
+    afficherMessage('Commande annulée : remboursement effectué.', 'succes');
     charger();
   }
 

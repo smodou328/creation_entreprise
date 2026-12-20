@@ -9,33 +9,75 @@ import { getProfil, accueilDuRole } from '../commun/auth.js';
 import { afficherLayout, activerAlerteInstallAccueil } from '../commun/layout.js';
 import { esc, formatNombre } from '../commun/format.js';
 import { icone } from '../commun/icones.js';
+import { t } from '../commun/langue.js';
 
 const profil = await getProfil();
 afficherLayout(profil);
 activerAlerteInstallAccueil();
 
-// Comment ça marche (côté client), en 4 étapes
-const ETAPES = [
-  ['verifie', 'Choisissez un lot vérifié', 'Chaque produit du catalogue est déjà pesé, contrôlé et photographié par un point relais, avec un prix clair.'],
-  ['panier', 'Commandez et recevez votre devis', 'Choisissez la quantité et la réception (point de retrait ou domicile GPS) : vous recevez un prix livré tout compris, sans surprise.'],
-  ['portefeuille', 'Payez en toute sécurité', 'Réglez par Wave ou Orange Money après validation du devis : vous recevez aussitôt votre reçu et un code secret à 6 chiffres.'],
-  ['camion', 'Suivez et réceptionnez', 'Suivez votre commande étape par étape. Vous ne remettez votre code qu’à la réception conforme, avec remboursement en cas de litige.']
-];
-document.getElementById('etapes').innerHTML = ETAPES.map(([ic, titre, texte]) => `
-  <li><span class="etapes__icone">${icone(ic)}</span><div><h3>${titre}</h3><p>${texte}</p></div></li>`).join('');
+// Un partenaire connecté retrouve son espace en un clic
+if (profil && profil.role !== 'client') {
+  document.getElementById('actions-hero').insertAdjacentHTML('afterbegin',
+    `<a class="btn" id="btn-mon-espace" href="${accueilDuRole(profil.role)}">Mon espace</a>`);
+}
 
-document.getElementById('titre-producteurs').innerHTML = `${icone('feuille')}Producteurs`;
-document.getElementById('titre-acheteurs').innerHTML = `${icone('partenaires')}Acheteurs`;
-document.getElementById('btn-voir-catalogue').innerHTML = `${icone('panier')}Accéder au catalogue${icone('droite')}`;
+function rendreTextesAccueil() {
+  const heroH1 = document.querySelector('.hero h1');
+  if (heroH1) heroH1.innerHTML = t('hero_h1', 'Du champ à votre table, <em>en toute confiance</em>');
+  const actionsHero = document.getElementById('actions-hero');
+  if (actionsHero) {
+    const btnEspace = document.getElementById('btn-mon-espace');
+    if (btnEspace) btnEspace.textContent = t('hero_mon_espace', 'Mon espace');
+    const lienCat = actionsHero.querySelector('a[href="catalogue.html"]');
+    if (lienCat) lienCat.textContent = t('hero_voir_catalogue', 'Voir le catalogue');
+    const lienPart = actionsHero.querySelector('a[href="inscription.html"]');
+    if (lienPart) lienPart.textContent = t('hero_partenaire', 'Devenir partenaire');
+  }
+  const titreEtapes = document.getElementById('titre-etapes');
+  if (titreEtapes) titreEtapes.textContent = t('titre_etapes', 'Comment ça marche');
+  const titreMoment = document.getElementById('titre-moment');
+  if (titreMoment) titreMoment.textContent = t('titre_produits', 'Nos produits agricoles vérifiés');
+  const titreFaq = document.getElementById('titre-faq');
+  if (titreFaq) titreFaq.textContent = t('titre_faq', 'Questions fréquentes');
 
-const ATOUTS = [
-  ['lien', 'Mise en relation directe', 'producteurs et acheteurs'],
-  ['cadenas', 'Paiement sécurisé', 'Wave, Orange Money'],
-  ['camion', 'Livraison ou retrait', 'au point de retrait'],
-  ['etoile', 'Avis et notation', 'des partenaires']
-];
-document.getElementById('atouts').innerHTML = ATOUTS.map(([ic, titre, detail]) =>
-  `<div class="atout">${icone(ic)}<span>${titre}</span><small>${detail}</small></div>`).join('');
+  const etapes = [
+    ['verifie', t('etape1_t', 'Choisissez un lot vérifié'), t('etape1_p', 'Chaque produit du catalogue est déjà pesé, contrôlé et photographié par un point relais, avec un prix clair.')],
+    ['panier', t('etape2_t', 'Commandez et recevez votre devis'), t('etape2_p', 'Choisissez la quantité et la réception (point de retrait ou domicile GPS) : vous recevez un prix livré tout compris, sans surprise.')],
+    ['portefeuille', t('etape3_t', 'Payez en toute sécurité'), t('etape3_p', 'Réglez par Wave ou Orange Money après validation du devis : vous recevez aussitôt votre reçu et un code secret à 6 chiffres.')],
+    ['camion', t('etape4_t', 'Suivez et réceptionnez'), t('etape4_p', 'Suivez votre commande étape par étape. Vous ne remettez votre code qu’à la réception conforme, avec remboursement en cas de litige.')]
+  ];
+  document.getElementById('etapes').innerHTML = etapes.map(([ic, titre, texte]) => `
+    <li><span class="etapes__icone">${icone(ic)}</span><div><h3>${esc(titre)}</h3><p>${esc(texte)}</p></div></li>`).join('');
+
+  document.getElementById('titre-producteurs').innerHTML = `${icone('feuille')}${esc(t('producteurs', 'Producteurs'))}`;
+  document.getElementById('titre-acheteurs').innerHTML = `${icone('partenaires')}${esc(t('acheteurs', 'Acheteurs'))}`;
+  document.getElementById('btn-voir-catalogue').innerHTML = `${icone('panier')}${esc(t('btn_catalogue', 'Accéder au catalogue'))}${icone('droite')}`;
+
+  const btnProd = document.querySelector('a[href="inscription.html?role=producteur"]');
+  if (btnProd) btnProd.textContent = t('btn_devenir_prod', 'Devenir producteur partenaire');
+  const btnClient = document.querySelector('a[href="inscription.html?role=client"]');
+  if (btnClient) btnClient.textContent = t('btn_creer_acheteur', 'Créer un compte acheteur');
+  const ctaBas = document.querySelector('main > .bande-cta');
+  if (ctaBas) {
+    const h2 = ctaBas.querySelector('h2');
+    const p = ctaBas.querySelector('p');
+    const a = ctaBas.querySelector('a');
+    if (h2) h2.textContent = t('cta_rejoindre', 'Rejoignez AgriConnect dès maintenant !');
+    if (p) p.textContent = t('cta_slogan', 'Ensemble, cultivons un Sénégal plus prospère.');
+    if (a) a.textContent = t('creer_compte', 'Créer un compte');
+  }
+
+  const atouts = [
+    ['lien', t('atout1_t', 'Mise en relation directe'), t('atout1_d', 'producteurs et acheteurs')],
+    ['cadenas', t('atout2_t', 'Paiement sécurisé'), t('atout2_d', 'Wave, Orange Money')],
+    ['camion', t('atout3_t', 'Livraison ou retrait'), t('atout3_d', 'au point de retrait')],
+    ['etoile', t('atout4_t', 'Avis et notation'), t('atout4_d', 'des partenaires')]
+  ];
+  document.getElementById('atouts').innerHTML = atouts.map(([ic, titre, detail]) =>
+    `<div class="atout">${icone(ic)}<span>${esc(titre)}</span><small>${esc(detail)}</small></div>`).join('');
+}
+
+rendreTextesAccueil();
 
 // FAQ interactive accordéon
 const FAQ = [
@@ -55,12 +97,6 @@ document.getElementById('faq-accueil').innerHTML = FAQ.map(([q, r], i) => `
     <summary><span>${esc(q)}</span></summary>
     <p>${esc(r)}</p>
   </details>`).join('');
-
-// Un partenaire connecté retrouve son espace en un clic
-if (profil && profil.role !== 'client') {
-  document.getElementById('actions-hero').insertAdjacentHTML('afterbegin',
-    `<a class="btn" href="${accueilDuRole(profil.role)}">Mon espace</a>`);
-}
 
 // Animation fluide des compteurs (0 → valeur réelle)
 function animerCompteur(el, cible) {
@@ -97,16 +133,24 @@ if (nbLots > 0) {
     `${formatNombre(nbLots)} lots agricoles vérifiés actuellement disponibles (légumes frais, céréales et légumineuses).`;
 }
 
-const cartesChiffres = [
-  [icone('verifie'), nbLots, 'Lots vérifiés disponibles'],
-  [icone('feuille'), nbProd, 'Producteurs qualifiés'],
-  [icone('magasin'), nbRelais, 'Points relais actifs'],
-  [icone('camion'), nbLivrees, 'Commandes livrées']
-];
-const zoneChiffres = document.getElementById('chiffres-accueil');
-zoneChiffres.innerHTML = cartesChiffres.map(([ic, val, lib]) => `
-  <div class="chiffre-cle">
-    <span class="chiffre-cle__icone" aria-hidden="true">${ic}</span>
-    <div><strong data-cible="${val}">0</strong><span>${lib}</span></div>
-  </div>`).join('');
-zoneChiffres.querySelectorAll('[data-cible]').forEach((el) => animerCompteur(el, el.dataset.cible));
+function rendreChiffres(animer = true) {
+  const cartesChiffres = [
+    [icone('verifie'), nbLots, t('kpi_lots', 'Lots vérifiés disponibles')],
+    [icone('feuille'), nbProd, t('kpi_prod', 'Producteurs qualifiés')],
+    [icone('magasin'), nbRelais, t('kpi_relais', 'Points relais actifs')],
+    [icone('camion'), nbLivrees, t('kpi_livrees', 'Commandes livrées')]
+  ];
+  const zoneChiffres = document.getElementById('chiffres-accueil');
+  zoneChiffres.innerHTML = cartesChiffres.map(([ic, val, lib]) => `
+    <div class="chiffre-cle">
+      <span class="chiffre-cle__icone" aria-hidden="true">${ic}</span>
+      <div><strong data-cible="${val}">${animer ? '0' : formatNombre(val)}</strong><span>${esc(lib)}</span></div>
+    </div>`).join('');
+  if (animer) zoneChiffres.querySelectorAll('[data-cible]').forEach((el) => animerCompteur(el, el.dataset.cible));
+}
+
+rendreChiffres(true);
+window.addEventListener('agri:langue', () => {
+  rendreTextesAccueil();
+  rendreChiffres(false);
+});

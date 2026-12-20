@@ -44,6 +44,11 @@
 .montant--entree { color: var(--color-agri-vert); font-weight: 600; white-space: nowrap; }
 .montant--sortie { color: var(--color-agri-texte-doux); white-space: nowrap; }
 
+.barres-secours { display: grid; gap: 10px; padding-top: 6px; overflow-y: auto; max-height: 250px; }
+.barre-secours__haut { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; margin-bottom: 4px; }
+.barre-secours__piste { height: 10px; border-radius: 99px; background: var(--color-agri-gris-pale); overflow: hidden; }
+.barre-secours__piste span { display: block; height: 100%; border-radius: 99px; }
+
 @media (min-width: 900px) {
-  .graphiques { grid-template-columns: 1.4fr 1fr; }
+  .graphiques { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

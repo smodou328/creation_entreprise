@@ -11,6 +11,8 @@ import { esc } from './format.js';
 import { icone } from './icones.js';
 import { ouvrirFenetre, activerBoutonsMdp, activerLightbox } from './ui.js';
 import { ROLES, TYPES_CLIENT } from './statuts.js';
+import { initialiserClocheNotifications } from './notifications.js';
+import { getLangue, setLangue, t } from './langue.js';
 
 const NAVIGATION = {
   visiteur: [
@@ -75,16 +77,33 @@ function initialesProfil(profil) {
   return txt.split(/\s+/).map((m) => m[0]).slice(0, 2).join('').toUpperCase();
 }
 
+let dernierProfil = null;
+let derniersCompteurs = {};
+
 // compteurs : { commandes: 2, bons: 1, ... } → pastille sur l'onglet
 export function afficherLayout(profil, compteurs = {}) {
+  dernierProfil = profil;
+  derniersCompteurs = compteurs;
   const role = profil?.role || 'visiteur';
   const ici = normaliser(location.pathname);
+  const lang = getLangue();
+  document.documentElement.lang = lang;
   document.body.classList.toggle('avec-sidebar', Boolean(profil));
+
+  const tradNav = (libelle) => t(`nav_${libelle}`, libelle);
 
   const liensVisiteurInline = (NAVIGATION.visiteur).map(([href, libelle, ic]) => {
     const actif = normaliser(href) === ici;
-    return `<a href="${href}" ${actif ? 'aria-current="page"' : ''}>${icone(ic)}<span>${esc(libelle)}</span></a>`;
+    return `<a href="${href}" ${actif ? 'aria-current="page"' : ''}>${icone(ic)}<span>${esc(tradNav(libelle))}</span></a>`;
   }).join('');
+
+  const boutonLangue = `<button class="btn-langue" type="button" id="btn-langue" title="${lang === 'wo' ? 'Passer en Français' : 'Wàll ci Wolof'}" aria-label="${lang === 'wo' ? 'Passer en Français' : 'Passer en Wolof'}">${icone('globe')}<span>${lang === 'wo' ? 'FR' : 'WO'}</span></button>`;
+
+  const clocheHtml = profil ? `
+    <div class="zone-notifs" id="zone-notifs">
+      <button class="btn-notifs" type="button" id="btn-notifs" aria-label="${esc(t('notifs_titre', 'Notifications'))}" aria-expanded="false" aria-controls="panneau-notifs" title="${esc(t('notifs_titre', 'Notifications'))}">${icone('cloche')}</button>
+      <div class="notifs-panneau cache" id="panneau-notifs" role="region" aria-label="${esc(t('notifs_titre', 'Notifications'))}"></div>
+    </div>` : '';
 
   const entete = document.getElementById('entete') || document.body.insertAdjacentElement('afterbegin', document.createElement('header'));
   entete.className = 'entete';
@@ -98,11 +117,13 @@ export function afficherLayout(profil, compteurs = {}) {
     </div>
     ${profil ? '' : `<div class="nav-inline" role="navigation" aria-label="Navigation principale">${liensVisiteurInline}</div>`}
     <div class="entete__actions">
+      ${boutonLangue}
       ${profil
-        ? `<a class="puce-compte" href="${RACINE}profil.html" title="Mon profil"><span class="avatar-initiales" aria-hidden="true">${esc(initialesProfil(profil))}</span><span>${esc(profil.prenom || 'Mon compte')} · ${esc(libelleRole(profil))}</span></a>
-           <button class="btn-deconnexion-mobile" type="button" data-deconnexion aria-label="Se déconnecter" title="Se déconnecter">${icone('deconnexion')}</button>`
-        : `<a class="btn btn--petit btn-entete" href="${RACINE}connexion.html">Connexion</a>
-           <a class="btn btn--secondaire btn--petit btn-entete btn-inscrire-web" href="${RACINE}inscription.html">S’inscrire</a>
+        ? `${clocheHtml}
+           <a class="puce-compte" href="${RACINE}profil.html" title="Mon profil"><span class="avatar-initiales" aria-hidden="true">${esc(initialesProfil(profil))}</span><span class="puce-compte__nom">${esc(profil.prenom || 'Mon compte')} · ${esc(libelleRole(profil))}</span></a>
+           <button class="btn-deconnexion-mobile" type="button" data-deconnexion aria-label="${esc(t('deconnexion', 'Se déconnecter'))}" title="${esc(t('deconnexion', 'Se déconnecter'))}">${icone('deconnexion')}</button>`
+        : `<a class="btn btn--petit btn-entete" href="${RACINE}connexion.html">${esc(t('connexion', 'Connexion'))}</a>
+           <a class="btn btn--secondaire btn--petit btn-entete btn-inscrire-web" href="${RACINE}inscription.html">${esc(t('inscrire', 'S’inscrire'))}</a>
            <button class="btn-menu-mobile" type="button" id="btn-menu-mobile" aria-label="Ouvrir le menu" aria-controls="navigation" aria-expanded="false">${icone('menu')}</button>`}
     </div>`;
 
@@ -115,12 +136,13 @@ export function afficherLayout(profil, compteurs = {}) {
       || (href.startsWith(lien('/admin/')) && ici.startsWith(normaliser(href)))
       || (href === lien('/relais.html') && ici === lien('/relais/verifier'));
     const n = cle ? compteurs[cle] : 0;
+    const lib = tradNav(libelle);
     const texte = detail
-      ? `<span class="nav-lien__texte"><strong>${esc(libelle)}</strong><small>${esc(detail)}</small></span>`
-      : `<span>${esc(libelle)}</span>`;
+      ? `<span class="nav-lien__texte"><strong>${esc(lib)}</strong><small>${esc(detail)}</small></span>`
+      : `<span>${esc(lib)}</span>`;
     return `<a href="${href}" ${actif ? 'aria-current="page"' : ''}>${icone(ic)}${texte}${n ? `<span class="compteur" aria-label="${n} en attente">${n}</span>` : ''}</a>`;
   }).join('');
-  const lienConnexionMenu = profil ? '' : `<a href="${RACINE}connexion.html" ${ici === '/connexion' ? 'aria-current="page"' : ''}>${icone('profil')}<span class="nav-lien__texte"><strong>Connexion</strong><small>Accéder à votre espace personnel</small></span></a>`;
+  const lienConnexionMenu = profil ? '' : `<a href="${RACINE}connexion.html" ${ici === '/connexion' ? 'aria-current="page"' : ''}>${icone('profil')}<span class="nav-lien__texte"><strong>${esc(t('connexion', 'Connexion'))}</strong><small>Accéder à votre espace personnel</small></span></a>`;
   nav.innerHTML = `
     <div class="nav-entete">
       <span>${esc(profil ? (TITRES_ESPACE[role] || 'Navigation') : 'Menu AgriConnect')}</span>
@@ -130,8 +152,8 @@ export function afficherLayout(profil, compteurs = {}) {
     <div class="nav-pied">
       ${profil
         ? `<a class="nav-compte" href="${RACINE}profil.html" ${ici === '/profil' ? 'aria-current="page"' : ''}><span class="avatar-initiales" aria-hidden="true">${esc(initialesProfil(profil))}</span><div><strong>${esc(profil.prenom || 'Mon compte')}</strong><small>${esc(libelleRole(profil))}</small></div></a>
-           <button class="nav-deconnexion" type="button" data-deconnexion>${icone('deconnexion')}<span>Se déconnecter</span></button>`
-        : `<a class="btn btn--bloc" href="${RACINE}inscription.html">Créer un compte</a>
+           <button class="nav-deconnexion" type="button" data-deconnexion>${icone('deconnexion')}<span>${esc(t('deconnexion', 'Se déconnecter'))}</span></button>`
+        : `<a class="btn btn--bloc" href="${RACINE}inscription.html">${esc(t('creer_compte', 'Créer un compte'))}</a>
            <p class="petit texte-doux centre" style="margin:4px 0 0">Acheteur, producteur, point relais ou livreur</p>`}
     </div>`;
   if (!nav.parentElement) entete.insertAdjacentElement('afterend', nav);
@@ -161,6 +183,12 @@ export function afficherLayout(profil, compteurs = {}) {
       }
     });
   }
+
+  document.getElementById('btn-langue')?.addEventListener('click', () => {
+    const suivante = getLangue() === 'wo' ? 'fr' : 'wo';
+    setLangue(suivante);
+    afficherLayout(dernierProfil, derniersCompteurs);
+  });
 
   document.querySelectorAll('[data-deconnexion]').forEach((b) => {
     b.addEventListener('click', () => deconnecter());
@@ -268,6 +296,7 @@ export function afficherLayout(profil, compteurs = {}) {
   activerBoutonsMdp();
   activerLightbox();
   activerBoutonRetourHaut();
+  if (profil) initialiserClocheNotifications(profil);
 }
 
 function activerBoutonRetourHaut() {

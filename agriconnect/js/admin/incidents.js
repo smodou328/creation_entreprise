@@ -120,7 +120,7 @@ function dessiner() {
             <select id="part-${i.id}" name="partenaire">${candidats.map((p) =>
               `<option value="${esc(p.cle)}" ${p.cle === cibleDefaut ? 'selected' : ''}>${esc(p.label)}</option>`).join('')}</select></div>` : ''}
           <div class="champ"><label for="dec-${i.id}">Décision</label><textarea id="dec-${i.id}" name="decision" required placeholder="Décision communiquée au client et au partenaire"></textarea></div>
-          ${remboursable ? `<label class="case"><input type="checkbox" name="rembourser"><span>Rembourser le client : ${formatFCFA(c.total_livre)} (simulé)</span></label>` : ''}
+          ${remboursable ? `<label class="case"><input type="checkbox" name="rembourser"><span>Rembourser le client : ${formatFCFA(c.total_livre)}</span></label>` : ''}
           <button class="btn" type="submit">Enregistrer la décision</button>
         </form>`
         : `<p class="encadre petit"><strong>Responsabilité : ${esc(RESPONSABILITES[i.responsabilite] || '—')}</strong><br>${esc(i.decision || '')}<br>Traité le ${formatDateHeure(i.traite_le)}</p>`}
@@ -169,7 +169,7 @@ zone.addEventListener('submit', async (e) => {
       p_partenaire_id: pId
     });
     if (error) return afficherErreur(error);
-    afficherMessage(rembourser ? 'Décision enregistrée : client remboursé (simulé).' : 'Décision enregistrée.', 'succes');
+    afficherMessage(rembourser ? 'Décision enregistrée : client remboursé.' : 'Décision enregistrée.', 'succes');
     charger();
   }, 'Enregistrement…');
 });

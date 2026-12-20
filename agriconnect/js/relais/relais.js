@@ -65,7 +65,7 @@ async function charger() {
   majCompteur('relais', n);
 
   document.getElementById('indicateurs').innerHTML = `
-    <div class="indicateur indicateur--fort"><div class="indicateur__libelle">Rémunérations (simulées)</div><div class="indicateur__valeur">${formatFCFA(donnees.remunerations)}</div></div>
+    <div class="indicateur indicateur--fort"><div class="indicateur__libelle">Rémunérations</div><div class="indicateur__valeur">${formatFCFA(donnees.remunerations)}</div></div>
     <div class="indicateur"><div class="indicateur__libelle">Lots au catalogue</div><div class="indicateur__valeur">${donnees.lots.filter((l) => l.statut === 'disponible').length}</div></div>
     <div class="indicateur"><div class="indicateur__libelle">Lots vérifiés</div><div class="indicateur__valeur">${donnees.lots.filter((l) => l.verifie_le && l.statut !== 'refuse').length}</div></div>`;
   dessiner();
