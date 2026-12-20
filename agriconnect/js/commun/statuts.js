@@ -82,7 +82,8 @@ export const TYPES_MOUVEMENT = {
 export const CATEGORIES = {
   legumes: 'Légumes',
   cereales: 'Céréales',
-  legumineuses: 'Légumineuses'
+  legumineuses: 'Légumineuses',
+  autres: 'Autres produits'
 };
 
 const CRITERES_LEGUMES = ['Fermes au toucher', 'Sans germination', 'Secs, sans pourriture', 'Calibre homogène', 'Sacs propres et fermés'];
@@ -117,6 +118,16 @@ export const CRITERES_PAR_DEFAUT = CRITERES_LEGUMES_FRAIS;
 
 export function nomProduit(code) {
   return PRODUITS[code]?.nom ?? code;
+}
+
+export function resoudreProduitSaisi(selection, autreTexte = '') {
+  if (selection !== '__autre__') return selection;
+  const propre = String(autreTexte || '').replace(/\s+/g, ' ').trim();
+  if (propre.length < 2 || propre.length > 60) return null;
+  const norm = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const existant = Object.entries(PRODUITS).find(([k, p]) => norm(p.nom) === norm(propre) || norm(k) === norm(propre));
+  if (existant) return existant[0];
+  return propre.charAt(0).toUpperCase() + propre.slice(1);
 }
 
 export function imageProduit(code) {

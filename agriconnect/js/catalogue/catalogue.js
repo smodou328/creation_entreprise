@@ -44,12 +44,18 @@ const etat = {
   page: Math.max(0, Number(params.get('page') || 1) - 1)
 };
 
+let produitsExtras = [];
+
 function rendrePastilles() {
   const nbFav = getFavoris().length;
   const boutonFav = `<button type="button" class="pastille-favoris" data-filtre-favoris="1" aria-pressed="${etat.favoris}">${icone('coeur', etat.favoris ? 'plein' : '')}${esc(t('cat_favoris', 'Favoris'))}${nbFav ? ` (${nbFav})` : ''}</button>`;
+  const listeProduits = [
+    ...Object.entries(PRODUITS).map(([code, p]) => [code, p.nom]),
+    ...produitsExtras.map((nom) => [nom, nom])
+  ];
   pastilles.innerHTML = `<button type="button" data-produit="" aria-pressed="${!etat.favoris && etat.produit === ''}">${esc(t('cat_tous', 'Tous'))}</button>${boutonFav}`
-    + Object.entries(PRODUITS).map(([code, p]) =>
-      `<button type="button" data-produit="${code}" aria-pressed="${!etat.favoris && etat.produit === code}">${esc(p.nom)}</button>`).join('');
+    + listeProduits.map(([code, nom]) =>
+      `<button type="button" data-produit="${esc(code)}" aria-pressed="${!etat.favoris && etat.produit === code}">${esc(nom)}</button>`).join('');
 }
 
 function appliquerTextesCatalogue() {
@@ -67,11 +73,13 @@ appliquerTextesCatalogue();
 // Lots expirés retirés et réservations dépassées libérées (CDC §7)
 await supabase.rpc('liberer_expires');
 
-// Régions présentes dans le catalogue
-const { data: regions } = await supabase.from('v_catalogue').select('region');
-[...new Set((regions || []).map((r) => r.region).filter(Boolean))].sort().forEach((r) => {
+// Régions et produits personnalisés présents dans le catalogue
+const { data: metaCatalogue } = await supabase.from('v_catalogue').select('region, produit');
+[...new Set((metaCatalogue || []).map((r) => r.region).filter(Boolean))].sort().forEach((r) => {
   champRegion.insertAdjacentHTML('beforeend', `<option value="${esc(r)}">${esc(r)}</option>`);
 });
+produitsExtras = [...new Set((metaCatalogue || []).map((r) => r.produit).filter((p) => p && !PRODUITS[p]))].sort();
+if (produitsExtras.length) rendrePastilles();
 
 champQ.value = etat.q;
 champRegion.value = etat.region;
@@ -112,7 +120,7 @@ async function charger() {
   const q = etat.q.replace(/[%,()*:"\\]/g, ' ').trim();
   if (q) {
     const codes = Object.entries(PRODUITS).filter(([, p]) => sansAccent(p.nom).includes(sansAccent(q))).map(([k]) => k);
-    const conditions = [`point_relais_commune.ilike.%${q}%`, `region.ilike.%${q}%`,
+    const conditions = [`produit.ilike.%${q}%`, `point_relais_commune.ilike.%${q}%`, `region.ilike.%${q}%`,
       `producteur_village.ilike.%${q}%`, `point_relais_nom.ilike.%${q}%`];
     if (codes.length) conditions.unshift(`produit.in.(${codes.join(',')})`);
     req = req.or(conditions.join(','));

@@ -10,7 +10,7 @@ import { afficherLayout, majCompteur } from '../commun/layout.js';
 import { esc, formatFCFA, formatQuantite, formatDate, formatDateHeure, tempsRestant } from '../commun/format.js';
 import { icone } from '../commun/icones.js';
 import { etatVide, afficherErreur, afficherMessage, confirmer, demanderTexte, ouvrirFenetre, activerOnglets, pendant } from '../commun/ui.js';
-import { STATUTS_LOT, STATUTS_BON, PRODUITS, badge, nomProduit } from '../commun/statuts.js';
+import { STATUTS_LOT, STATUTS_BON, PRODUITS, badge, nomProduit, resoudreProduitSaisi } from '../commun/statuts.js';
 import { ecouterTempsReel } from '../commun/temps-reel.js';
 import { champPhotos, envoyerPhotos, urlPhoto } from './photos.js';
 
@@ -113,7 +113,11 @@ function ongletDeclarer() {
       <h2>Déclarer un produit disponible</h2>
       <p class="petit texte-doux">Votre point relais (${esc(d.point?.nom || '')}) vérifiera le lot : photo, pesée, critères. Il apparaîtra ensuite au catalogue.</p>
       <div class="champ"><label for="produit">Produit</label>
-        <select id="produit">${Object.entries(PRODUITS).map(([k, p]) => `<option value="${k}">${esc(p.nom)}</option>`).join('')}</select></div>
+        <select id="produit">${Object.entries(PRODUITS).map(([k, p]) => `<option value="${k}">${esc(p.nom)}</option>`).join('')}<option value="__autre__">Autre produit (préciser le nom)…</option></select></div>
+      <div class="champ cache" id="bloc-autre-produit">
+        <label for="autre-produit">Nom du produit</label>
+        <input id="autre-produit" type="text" maxlength="60" placeholder="Ex. Mangue, Patate douce, Gombo, Manioc, Bissap…">
+      </div>
       <div class="ligne-champs">
         <div class="champ"><label for="unite">Vendu au</label><select id="unite"><option value="sac">Sac</option><option value="kg">Kilo</option></select></div>
         <div class="champ" id="bloc-poids"><label for="poids">Poids d’un sac (kg)</label><input id="poids" type="number" min="1" value="50" inputmode="numeric"></div>
@@ -127,27 +131,54 @@ function ongletDeclarer() {
     libelle: 'Importer ou prendre une photo du produit', max: 3, id: 'photos-decl-prod'
   });
   f.addEventListener('erreur-photo', (e) => afficherMessage(e.detail, 'erreur'));
+  const blocAutre = document.getElementById('bloc-autre-produit');
+  const champAutre = document.getElementById('autre-produit');
   const maj = () => {
+    const estAutre = f.produit.value === '__autre__';
+    blocAutre.classList.toggle('cache', !estAutre);
+    champAutre.required = estAutre;
+    if (estAutre) {
+      f.unite.value = 'kg';
+      f.poids.value = 1;
+      document.getElementById('bloc-poids').classList.add('cache');
+      champAutre.focus();
+      return;
+    }
     const p = PRODUITS[f.produit.value];
     f.unite.value = p.unite;
     f.poids.value = p.poids;
     document.getElementById('bloc-poids').classList.toggle('cache', p.unite === 'kg');
   };
   f.produit.addEventListener('change', maj);
-  f.unite.addEventListener('change', () => document.getElementById('bloc-poids').classList.toggle('cache', f.unite.value === 'kg'));
+  f.unite.addEventListener('change', () => {
+    const enKg = f.unite.value === 'kg';
+    document.getElementById('bloc-poids').classList.toggle('cache', enKg);
+    if (!enKg && Number(f.poids.value) <= 1) f.poids.value = 50;
+  });
   maj();
   f.addEventListener('submit', async (e) => {
     e.preventDefault();
+    const produitFinal = resoudreProduitSaisi(f.produit.value, champAutre.value);
+    if (!produitFinal) {
+      champAutre.setAttribute('aria-invalid', 'true');
+      champAutre.focus();
+      return afficherMessage('Précisez le nom du produit (entre 2 et 60 caractères).', 'erreur');
+    }
     const q = Number(f.quantite.value);
     if (!Number.isInteger(q) || q < 1) return afficherMessage('Indiquez une quantité supérieure à 0.', 'erreur');
     if (!photos.fichiers().length) return afficherMessage('Ajoutez au moins une photo du produit pour vérifier la qualité.', 'erreur');
     await pendant(e.submitter, async () => {
       try {
         const { data: idLot, error } = await supabase.rpc('declarer_lot', {
-          p_producteur_id: d.fiche.id, p_produit: f.produit.value, p_unite: f.unite.value,
+          p_producteur_id: d.fiche.id, p_produit: produitFinal, p_unite: f.unite.value,
           p_poids_unitaire_kg: f.unite.value === 'kg' ? 1 : Number(f.poids.value), p_quantite: q
         });
-        if (error) throw error;
+        if (error) {
+          if (f.produit.value === '__autre__' && /hors du lancement|lots_produit_check/i.test(error.message || '')) {
+            return afficherMessage('Exécutez le script SQL 14_produits_personnalises.sql dans Supabase pour autoriser les autres produits.', 'erreur', 7000);
+          }
+          throw error;
+        }
         const chemins = await envoyerPhotos(photos.fichiers(), 'verifications', idLot);
         const { error: errPhoto } = await supabase.rpc('enregistrer_photos_declaration', { p_lot_id: idLot, p_photos: chemins });
         if (errPhoto) throw errPhoto;

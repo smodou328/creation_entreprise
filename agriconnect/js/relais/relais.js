@@ -12,7 +12,7 @@ import { afficherLayout, majCompteur } from '../commun/layout.js';
 import { esc, formatFCFA, formatQuantite, formatPoids, formatDate, formatDateHeure, formatTelephone, tempsRestant } from '../commun/format.js';
 import { icone } from '../commun/icones.js';
 import { etatVide, afficherErreur, afficherMessage, confirmer, demanderTexte, ouvrirFenetre, activerOnglets, pendant } from '../commun/ui.js';
-import { STATUTS_LOT, STATUTS_BON, STATUTS_COMMANDE, PRODUITS, badge, nomProduit } from '../commun/statuts.js';
+import { STATUTS_LOT, STATUTS_BON, STATUTS_COMMANDE, PRODUITS, badge, nomProduit, resoudreProduitSaisi } from '../commun/statuts.js';
 import { ecouterTempsReel } from '../commun/temps-reel.js';
 import { champPhotos, envoyerPhotos, urlPhoto } from './photos.js';
 
@@ -152,7 +152,11 @@ function ongletDeclarer() {
       <div class="champ"><label for="producteur">Producteur</label>
         <select id="producteur">${qualifies.map((p) => `<option value="${p.id}" ${p.id === choisi ? 'selected' : ''}>${esc(`${p.prenom} ${p.nom}`.trim())} — ${esc(p.village)}${p.profil_id ? '' : ' (sans smartphone)'}</option>`).join('')}</select></div>
       <div class="champ"><label for="produit">Produit</label>
-        <select id="produit">${Object.entries(PRODUITS).map(([k, p]) => `<option value="${k}">${esc(p.nom)}</option>`).join('')}</select></div>
+        <select id="produit">${Object.entries(PRODUITS).map(([k, p]) => `<option value="${k}">${esc(p.nom)}</option>`).join('')}<option value="__autre__">Autre produit (préciser le nom)…</option></select></div>
+      <div class="champ cache" id="bloc-autre-produit">
+        <label for="autre-produit">Nom du produit</label>
+        <input id="autre-produit" type="text" maxlength="60" placeholder="Ex. Mangue, Patate douce, Gombo, Manioc, Bissap…">
+      </div>
       <div class="ligne-champs">
         <div class="champ"><label for="unite">Vendu au</label><select id="unite"><option value="sac">Sac</option><option value="kg">Kilo</option></select></div>
         <div class="champ" id="bloc-poids"><label for="poids">Poids d’un sac (kg)</label><input id="poids" type="number" min="1" step="1" value="50" inputmode="numeric"></div>
@@ -166,17 +170,39 @@ function ongletDeclarer() {
     libelle: 'Importer ou prendre une photo du produit', max: 3, id: 'photos-decl-relais'
   });
   form.addEventListener('erreur-photo', (e) => afficherMessage(e.detail, 'erreur'));
+  const blocAutre = document.getElementById('bloc-autre-produit');
+  const champAutre = document.getElementById('autre-produit');
   const majUnite = () => {
+    const estAutre = form.produit.value === '__autre__';
+    blocAutre.classList.toggle('cache', !estAutre);
+    champAutre.required = estAutre;
+    if (estAutre) {
+      form.unite.value = 'kg';
+      form.poids.value = 1;
+      document.getElementById('bloc-poids').classList.add('cache');
+      champAutre.focus();
+      return;
+    }
     const p = PRODUITS[form.produit.value];
     form.unite.value = p.unite;
     form.poids.value = p.poids;
     document.getElementById('bloc-poids').classList.toggle('cache', p.unite === 'kg');
   };
   form.produit.addEventListener('change', majUnite);
-  form.unite.addEventListener('change', () => document.getElementById('bloc-poids').classList.toggle('cache', form.unite.value === 'kg'));
+  form.unite.addEventListener('change', () => {
+    const enKg = form.unite.value === 'kg';
+    document.getElementById('bloc-poids').classList.toggle('cache', enKg);
+    if (!enKg && Number(form.poids.value) <= 1) form.poids.value = 50;
+  });
   majUnite();
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    const produitFinal = resoudreProduitSaisi(form.produit.value, champAutre.value);
+    if (!produitFinal) {
+      champAutre.setAttribute('aria-invalid', 'true');
+      champAutre.focus();
+      return afficherMessage('Précisez le nom du produit (entre 2 et 60 caractères).', 'erreur');
+    }
     const quantite = Number(form.quantite.value);
     if (!Number.isInteger(quantite) || quantite < 1) return afficherMessage('Indiquez une quantité supérieure à 0.', 'erreur');
     if (!photos.fichiers().length) return afficherMessage('Ajoutez au moins une photo du produit pour vérifier la qualité.', 'erreur');
@@ -184,12 +210,17 @@ function ongletDeclarer() {
       try {
         const { data: idLot, error } = await supabase.rpc('declarer_lot', {
           p_producteur_id: form.producteur.value,
-          p_produit: form.produit.value,
+          p_produit: produitFinal,
           p_unite: form.unite.value,
           p_poids_unitaire_kg: form.unite.value === 'kg' ? 1 : Number(form.poids.value),
           p_quantite: quantite
         });
-        if (error) throw error;
+        if (error) {
+          if (form.produit.value === '__autre__' && /hors du lancement|lots_produit_check/i.test(error.message || '')) {
+            return afficherMessage('Exécutez le script SQL 14_produits_personnalises.sql dans Supabase pour autoriser les autres produits.', 'erreur', 7000);
+          }
+          throw error;
+        }
         const chemins = await envoyerPhotos(photos.fichiers(), 'verifications', idLot);
         const { error: errPhoto } = await supabase.rpc('enregistrer_photos_declaration', { p_lot_id: idLot, p_photos: chemins });
         if (errPhoto) throw errPhoto;

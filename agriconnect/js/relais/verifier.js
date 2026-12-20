@@ -13,7 +13,7 @@ import { afficherLayout } from '../commun/layout.js';
 import { esc, formatFCFA, formatQuantite, formatPoids, formatDate } from '../commun/format.js';
 import { icone } from '../commun/icones.js';
 import { etatVide, afficherErreur, afficherMessage, demanderTexte, pendant } from '../commun/ui.js';
-import { PRODUITS, STATUTS_LOT, badge, nomProduit } from '../commun/statuts.js';
+import { PRODUITS, CRITERES_PAR_DEFAUT, STATUTS_LOT, badge, nomProduit } from '../commun/statuts.js';
 import { champPhotos, envoyerPhotos, urlPhoto } from './photos.js';
 
 const profil = await exigerRole(['point_relais']);
@@ -69,7 +69,7 @@ if (!lot) {
         <div class="formulaire">
           <fieldset class="carte champ">
             <legend><span class="numero-champ">5</span>Critères vérifiés</legend>
-            <div class="liste-cases">${(produit?.criteres || []).map((c, i) => `
+            <div class="liste-cases">${(produit?.criteres || CRITERES_PAR_DEFAUT).map((c, i) => `
               <label class="case"><input type="checkbox" name="critere" value="${esc(c)}" ${i < 3 ? '' : ''}><span>${esc(c)}</span></label>`).join('')}</div>
           </fieldset>
 
