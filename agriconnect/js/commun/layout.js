@@ -205,20 +205,16 @@ export function afficherLayout(profil, compteurs = {}) {
         </ul>
       </div>
       <div class="pied__col">
-        <h3>Contact &amp; paiements</h3>
+        <h3>Contact</h3>
         <ul class="pied__infos">
           <li>${icone('lieu')}<span>Dakar &amp; zone des Niayes (Mboro, Notto, Pikine), Sénégal</span></li>
           <li>${icone('telephone')}<span><a href="tel:+221330000000">+221 33 000 00 00</a> · Lun–Sam, 8 h – 19 h</span></li>
           <li>${icone('info')}<span><a href="mailto:contact@agriconnect.sn">contact@agriconnect.sn</a></span></li>
         </ul>
-        <div class="pied__paiements" aria-label="Moyens de paiement supportés">
-          <span class="pied__operateur"><img src="${RACINE}img/paiement/wave.svg" alt="Wave" width="24" height="24">Wave</span>
-          <span class="pied__operateur"><img src="${RACINE}img/paiement/orange-money.svg" alt="Orange Money" width="24" height="24">Orange Money</span>
-        </div>
       </div>
     </div>
     <div class="pied__bas">
-      <p>© ${annee} AgriConnect Sénégal — Prototype de démonstration (paiements simulés, aucune transaction réelle).</p>
+      <p>© ${annee} AgriConnect Sénégal. Tous droits réservés.</p>
       <div class="pied__liens-legaux">
         <button type="button" data-legal="mentions">Mentions légales</button>
         <button type="button" data-legal="confidentialite">Données personnelles (CDP)</button>

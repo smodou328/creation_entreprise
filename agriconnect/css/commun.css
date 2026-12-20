@@ -431,18 +431,6 @@ body.avec-sidebar .pied { display: none; }
 .pied a:hover { color: var(--color-agri-blanc); text-decoration: underline; }
 .pied__infos li { display: flex; align-items: flex-start; gap: 8px; opacity: 0.92; }
 .pied__infos svg { width: 17px; height: 17px; flex-shrink: 0; margin-top: 2px; color: var(--color-agri-accent); }
-.pied__paiements { display: flex; flex-wrap: wrap; gap: 8px; margin-top: var(--espace-3); }
-.pied__operateur {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 10px;
-  border-radius: var(--rayon-petit);
-  background: rgba(255, 255, 255, 0.12);
-  font-size: 13px;
-  font-weight: 500;
-}
-.pied__operateur img { width: 22px; height: 22px; border-radius: 5px; }
 .pied__bas {
   display: flex;
   flex-wrap: wrap;
