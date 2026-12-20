@@ -192,10 +192,11 @@ create table public.commandes (
 -- codes_retrait : le code secret d'une commande payée
 -- ---------------------------------------------------------------------
 create table public.codes_retrait (
-  commande_id uuid primary key references public.commandes (id) on delete cascade,
-  code        text not null check (code ~ '^[0-9]{6}$'),
-  nb_essais   integer not null default 0,
-  created_at  timestamptz not null default now()
+  commande_id       uuid primary key references public.commandes (id) on delete cascade,
+  code              text not null check (code ~ '^[0-9]{6}$'),
+  nb_essais         integer not null default 0,
+  envoye_livreur_le timestamptz,
+  created_at        timestamptz not null default now()
 );
 
 -- ---------------------------------------------------------------------

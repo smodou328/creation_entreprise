@@ -367,7 +367,7 @@ function ouvrirControle(bon) {
         });
         if (error) throw error;
         fermer();
-        afficherMessage(conforme ? 'Contrôle validé : le producteur est payé (simulé), la commande part en transport.'
+        afficherMessage(conforme ? 'Contrôle validé : le producteur est payé, la commande part en transport.'
           : 'Refus enregistré : AgriConnect remplace le producteur.', 'succes', 7000);
         charger();
       } catch (err) { afficherErreur(err); }

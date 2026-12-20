@@ -79,7 +79,7 @@ async function chargerItems(profil) {
       if (point) {
         const [{ data: decls }, { data: bons }] = await Promise.all([
           supabase.from('lots').select('id, produit').eq('point_relais_id', point.id).eq('statut', 'declare').limit(10),
-          supabase.from('v_enlevements').select('commande_reference, produit, bon_statut, commande_statut').limit(20)
+          supabase.from('v_enlevements').select('reference, produit, bon_statut, commande_statut').limit(20)
         ]);
         for (const l of (decls || [])) {
           items.push({
@@ -87,7 +87,7 @@ async function chargerItems(profil) {
             ton: 'vert',
             titre: `Lot à vérifier : ${nomProduit(l.produit)}`,
             detail: 'Pesée, critères qualité et photo',
-            href: `${lien('/relais/verifier.html')}?lot=${encodeURIComponent(l.id)}`
+            href: `${lien('/relais/verifier.html')}?id=${encodeURIComponent(l.id)}`
           });
         }
         for (const b of (bons || [])) {
@@ -95,7 +95,7 @@ async function chargerItems(profil) {
             items.push({
               icone: 'telephone',
               ton: 'accent',
-              titre: `Bon à confirmer (${b.commande_reference})`,
+              titre: `Bon à confirmer (${b.reference})`,
               detail: `${nomProduit(b.produit)} — appelez le producteur`,
               href: lien('/relais.html')
             });
@@ -103,7 +103,7 @@ async function chargerItems(profil) {
             items.push({
               icone: 'camion',
               ton: 'accent',
-              titre: `Enlèvement à contrôler (${b.commande_reference})`,
+              titre: `Enlèvement à contrôler (${b.reference})`,
               detail: `${nomProduit(b.produit)} — remise au livreur`,
               href: lien('/relais.html')
             });
@@ -112,7 +112,7 @@ async function chargerItems(profil) {
       }
     } else if (profil.role === 'livreur') {
       const { data } = await supabase.from('v_missions')
-        .select('id, reference, produit, statut, livreur_id, enlevement_commune')
+        .select('*')
         .in('statut', ['en_attente_livreur', 'payee', 'en_transport'])
         .limit(20);
       for (const m of (data || [])) {
@@ -128,15 +128,15 @@ async function chargerItems(profil) {
           items.push({
             icone: 'cadenas',
             ton: 'vert',
-            titre: `Livraison en cours (${m.reference})`,
-            detail: 'Confirmez avec le code client et une photo',
+            titre: m.code_recu ? `Code reçu du client : ${m.code_recu}` : `Livraison en cours (${m.reference})`,
+            detail: m.code_recu ? `${m.reference} — copiez et confirmez la livraison` : 'Confirmez avec le code client et une photo',
             href: lien('/livreur.html')
           });
         } else if (m.livreur_id === profil.id && m.statut === 'payee') {
           items.push({
-            icone: 'magasin',
+            icone: m.code_recu ? 'cadenas' : 'magasin',
             ton: 'vert',
-            titre: `Commande payée (${m.reference})`,
+            titre: m.code_recu ? `Code reçu du client : ${m.code_recu}` : `Commande payée (${m.reference})`,
             detail: `Enlèvement à ${m.enlevement_commune}`,
             href: lien('/livreur.html')
           });

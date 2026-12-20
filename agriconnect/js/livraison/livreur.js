@@ -86,7 +86,7 @@ function carte(m) {
 
   if (m.statut === 'en_attente_livreur' && !m.livreur_id) {
     const commission = Math.round(m.tarif_grille * tauxCommission);
-    return `<article class="carte">${titre}
+    return `<article class="carte carte-mission">${titre}
       <div class="mission__gain"><span>Tarif de la grille ${formatFCFA(m.tarif_grille)}<br><span class="petit texte-doux">commission AgriConnect ${formatFCFA(commission)}</span></span>
         <strong>${formatFCFA(m.tarif_grille - commission)}</strong></div>
       <div class="actions"><button class="btn btn--bloc" type="button" data-action="accepter" data-id="${m.id}">${icone('coche')}J’accepte la mission</button></div>
@@ -95,13 +95,23 @@ function carte(m) {
 
   let suite = m.livreur_id === profil.id ? barreProgression(m.statut) : '';
   if (m.statut === 'devis_envoye') {
-    suite += `<p class="encadre petit" style="margin-top:10px">Devis envoyé au client : en attente de son paiement. <span data-rebours="${esc(m.devis_expire_le)}"></span></p>`;
+    suite += `<p class="encadre petit">Devis envoyé au client : en attente de son paiement. <span data-rebours="${esc(m.devis_expire_le)}"></span></p>`;
   } else if (m.statut === 'payee') {
-    suite += `<p class="encadre petit" style="margin-top:10px">Commande payée. Rendez-vous au point relais <strong>${esc(m.enlevement_nom)}</strong> : il contrôle la marchandise (poids, photos) avant de vous la remettre.<br>Bon d’achat : ${badge(STATUTS_BON, m.bon_statut)}</p>`;
+    suite += `<p class="encadre petit">Commande payée. Rendez-vous au point relais <strong>${esc(m.enlevement_nom)}</strong> : il contrôle la marchandise (poids, photos) avant de vous la remettre.<br>Bon d’achat : ${badge(STATUTS_BON, m.bon_statut)}</p>`;
+    if (m.code_recu) {
+      suite += `<div class="code-recu-client">
+        <div><span class="petit texte-doux">Code de retrait envoyé par le client</span><strong class="code-recu-client__val">${esc(m.code_recu)}</strong></div>
+        <button class="btn btn--secondaire btn--petit" type="button" data-action="copier-code-recu" data-id="${m.id}">Copier</button>
+      </div>`;
+    }
   } else if (m.statut === 'en_transport') {
     const bloque = (m.code_essais || 0) >= 5;
     suite += `
-      <p class="petit" style="margin-top:10px">Client : <strong>${esc(m.client_prenom)}</strong>${m.client_telephone ? ` · <a href="tel:+${esc(m.client_telephone)}">${esc(formatTelephone(m.client_telephone))}</a>` : ''}</p>
+      <p class="petit">Client : <strong>${esc(m.client_prenom)}</strong>${m.client_telephone ? ` · <a href="tel:+${esc(m.client_telephone)}">${esc(formatTelephone(m.client_telephone))}</a>` : ''}</p>
+      ${m.code_recu ? `<div class="code-recu-client">
+        <div><span class="petit texte-doux">Code de retrait reçu du client</span><strong class="code-recu-client__val">${esc(m.code_recu)}</strong></div>
+        <button class="btn btn--secondaire btn--petit" type="button" data-action="copier-code-recu" data-id="${m.id}">Copier le code</button>
+      </div>` : ''}
       <div class="champ"><span class="libelle">Mettre à jour le suivi</span>
         <div class="etapes-transport">${ETAPES_TRANSPORT.map((etape, i) => `<button class="btn btn--secondaire btn--petit" type="button" data-action="suivi" data-id="${m.id}" data-etape="${i}">${esc(etape)}</button>`).join('')}</div></div>
       ${bloque ? '<p class="encadre encadre--erreur petit">Code bloqué après 5 essais erronés : demandez à AgriConnect de le débloquer.</p>'
@@ -112,9 +122,9 @@ function carte(m) {
       </div>`;
   }
   if (m.montant_livreur && m.livreur_id === profil.id) {
-    suite += `<p class="petit texte-doux" style="margin-top:8px">Votre part : <strong>${formatFCFA(m.montant_livreur)}</strong>${['livree', 'cloturee', 'deposee_point_retrait', 'remboursee'].includes(m.statut) ? ' — payée' : ' — payée après la confirmation de la livraison'}</p>`;
+    suite += `<p class="petit texte-doux">Votre part : <strong>${formatFCFA(m.montant_livreur)}</strong>${['livree', 'cloturee', 'deposee_point_retrait', 'remboursee'].includes(m.statut) ? ' — payée' : ' — payée après la confirmation de la livraison'}</p>`;
   }
-  return `<article class="carte">${titre}${suite}</article>`;
+  return `<article class="carte carte-mission">${titre}${suite}</article>`;
 }
 
 function dessiner() {
@@ -130,21 +140,26 @@ function dessiner() {
       terminees: 'Aucune mission terminée.'
     }[onglet], '', 'camion');
   }
-  liste.innerHTML = `<div class="grille-cartes">${visibles.map(carte).join('')}</div>`;
+  liste.innerHTML = `<div class="grille-missions">${visibles.map(carte).join('')}</div>`;
   liste.querySelectorAll('[data-rebours]').forEach((el) => demarrerCompteARebours(el, el.dataset.rebours, { prefixe: 'Expire dans' }));
 }
 
 // Formulaire avec photo(s) : appelle action({ code, fichiers, bouton, fermer }) à chaque envoi
-function fenetrePhotos({ titre, texte, champCode = false, bouton }, action) {
+function fenetrePhotos({ titre, texte, champCode = false, codeRecu = '', bouton }, action) {
   const { element, fermer } = ouvrirFenetre(`
     <h2>${esc(titre)}</h2><p class="petit texte-doux">${esc(texte)}</p>
     <form class="formulaire">
       ${champCode ? `<div class="champ"><label for="code">Code de retrait du client (6 chiffres)</label>
-        <input id="code" class="saisie-code" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required></div>` : ''}
+        <input id="code" class="saisie-code" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required>
+        ${codeRecu ? `<p class="aide" style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span>Code reçu : <strong>${esc(codeRecu)}</strong></span><button class="btn btn--texte btn--petit" type="button" id="coller-code-recu" style="min-height:32px;padding:0 8px">Coller le code</button></p>` : ''}</div>` : ''}
       <div class="champ"><span class="libelle">Photo${champCode ? ' de la livraison' : ' du dépôt'}</span><div id="zone-photos"></div></div>
       <div class="actions actions--colonne"><button class="btn" type="submit">${esc(bouton)}</button>
         <button class="btn btn--texte" type="button" data-fermer>Annuler</button></div>
     </form>`);
+  element.querySelector('#coller-code-recu')?.addEventListener('click', () => {
+    const inp = element.querySelector('#code');
+    if (inp) { inp.value = codeRecu; inp.focus(); }
+  });
   const photos = champPhotos(element.querySelector('#zone-photos'), { libelle: 'Prendre une photo', max: 2, id: 'photos-l' });
   element.querySelector('form').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -180,8 +195,18 @@ liste.addEventListener('click', async (e) => {
     afficherMessage('Suivi mis à jour : le client le voit.', 'succes');
   }
 
+  if (b.dataset.action === 'copier-code-recu') {
+    if (!m.code_recu) return;
+    try {
+      await navigator.clipboard.writeText(m.code_recu);
+      afficherMessage(`Code ${m.code_recu} copié : cliquez sur « Confirmer la livraison » pour le saisir.`, 'succes');
+    } catch {
+      afficherMessage(`Code du client : ${m.code_recu}`, 'info');
+    }
+  }
+
   if (b.dataset.action === 'livrer') {
-    fenetrePhotos({ titre: 'Confirmer la livraison', texte: 'Demandez son code au client, puis photographiez la marchandise livrée.', champCode: true, bouton: 'Confirmer la livraison' },
+    fenetrePhotos({ titre: 'Confirmer la livraison', texte: 'Saisissez le code du client, puis photographiez la marchandise livrée.', champCode: true, codeRecu: m.code_recu || '', bouton: 'Confirmer la livraison' },
       (r) => pendant(r.bouton, async () => {
         try {
           const chemins = await envoyerPhotos(r.fichiers, 'livraisons', m.id);
@@ -211,4 +236,4 @@ liste.addEventListener('click', async (e) => {
 });
 
 charger();
-ecouterTempsReel('livreur-missions', ['commandes', 'bons_achat'], charger);
+ecouterTempsReel('livreur-missions', ['commandes', 'bons_achat', 'suivis'], charger);

@@ -909,9 +909,10 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .indicateur__valeur {
   font-family: var(--font-titre);
   font-weight: 700;
-  font-size: 20px;
+  font-size: clamp(17px, 4.2vw, 20px);
   color: var(--color-agri-vert);
   margin-top: 2px;
+  overflow-wrap: anywhere;
 }
 .indicateur--fort { background: var(--color-agri-vert); border-color: var(--color-agri-vert); }
 .indicateur--fort .indicateur__libelle, .indicateur--fort .indicateur__valeur { color: var(--color-agri-blanc); }
@@ -1192,8 +1193,11 @@ td.nombre, th.nombre { text-align: right; font-variant-numeric: tabular-nums; }
 .btn-demo small { font-family: var(--font-texte); font-weight: 400; font-size: 12px; color: var(--color-agri-texte-doux); }
 .grille-demo .btn-demo:last-child:nth-child(odd) { grid-column: 1 / -1; }
 @media (min-width: 720px) {
-  .grille-demo { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .grille-demo { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .grille-demo .btn-demo:last-child:nth-child(odd) { grid-column: auto; }
+}
+@media (min-width: 1080px) {
+  .grille-demo { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
 
 /* Zone sensible (fermeture de compte) et clauses détaillées */
@@ -1320,20 +1324,22 @@ td.nombre, th.nombre { text-align: right; font-variant-numeric: tabular-nums; }
 .stepper {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 4px;
+  gap: 6px;
   list-style: none;
   margin: 0;
   padding: var(--espace-3) var(--espace-2);
   border-radius: var(--rayon-petit);
   background: var(--color-agri-vert-tres-pale);
   border: 1px solid var(--color-agri-bordure);
+  overflow: hidden;
 }
 .stepper li {
   position: relative;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   text-align: center;
   color: var(--color-agri-texte-doux);
 }
@@ -1341,8 +1347,8 @@ td.nombre, th.nombre { text-align: right; font-variant-numeric: tabular-nums; }
   content: "";
   position: absolute;
   top: 13px;
-  left: -50%;
-  right: 50%;
+  left: calc(-50% - 3px);
+  right: calc(50% + 3px);
   height: 2px;
   background: var(--color-agri-bordure);
   z-index: 0;
@@ -1366,8 +1372,15 @@ td.nombre, th.nombre { text-align: right; font-variant-numeric: tabular-nums; }
 .stepper li.est-faite .stepper__point { background: var(--color-agri-vert); border-color: var(--color-agri-vert); color: var(--color-agri-blanc); }
 .stepper li.est-active .stepper__point { background: var(--color-agri-accent); border-color: var(--color-agri-accent); color: var(--color-agri-texte); box-shadow: 0 0 0 4px var(--color-agri-accent-pale); }
 .stepper li.est-faite .stepper__nom, .stepper li.est-active .stepper__nom { color: var(--color-agri-texte); font-weight: 600; }
-.stepper__nom { font-size: 11px; line-height: 1.2; }
-@media (min-width: 640px) { .stepper__nom { font-size: 12.5px; } }
+.stepper__nom {
+  display: block;
+  width: 100%;
+  font-size: 10.5px;
+  line-height: 1.25;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+@media (min-width: 520px) { .stepper__nom { font-size: 12px; } }
 
 /* Alerte flottante d'installation PWA (uniquement sur l'accueil au scroll) */
 .alerte-install {

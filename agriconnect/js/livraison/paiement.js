@@ -13,7 +13,7 @@ import { exigerRole } from '../commun/auth.js';
 import { afficherLayout } from '../commun/layout.js';
 import { esc, formatFCFA, formatQuantite, formatTelephone, formatDateHeure } from '../commun/format.js';
 import { icone } from '../commun/icones.js';
-import { etatVide, afficherErreur, afficherMessage, ouvrirFenetre } from '../commun/ui.js';
+import { etatVide, afficherErreur, afficherMessage, ouvrirFenetre, confirmer, pendant } from '../commun/ui.js';
 import { MOYENS_PAIEMENT, nomProduit } from '../commun/statuts.js';
 import { demarrerCompteARebours } from './compte-a-rebours.js';
 import { ouvrirRecuModal } from './recu.js';
@@ -287,8 +287,11 @@ if (!c) {
         </div>
         <h2>Votre code de retrait</h2>
         <div class="code-retrait">${[...r.code].map((d) => `<span>${d}</span>`).join('')}</div>
-        <button class="btn btn--texte btn--petit" type="button" id="copier-code">Copier le code</button>
-        <p class="petit texte-doux">Conservez ce code : vous le remettrez au livreur à la réception. Il reste visible dans « Mes commandes ».</p>
+        <div class="actions" style="justify-content:center;margin-top:4px">
+          <button class="btn btn--secondaire btn--petit" type="button" id="copier-code">Copier le code</button>
+          <button class="btn btn--petit" type="button" id="envoyer-code-livreur">${icone('camion')}Envoyer le code au livreur</button>
+        </div>
+        <p class="petit texte-doux">Conservez ce code ou envoyez-le au livreur quand vous êtes prêt à réceptionner. Il reste visible dans « Mes commandes ».</p>
         <div class="actions actions--colonne" style="width:100%">
           <button class="btn btn--accent btn--bloc" type="button" id="voir-recu">${icone('commandes')}Voir le reçu de paiement</button>
           <a class="btn btn--bloc" href="${RACINE}commandes.html?commande=${encodeURIComponent(c.id)}">Suivre ma commande</a>
@@ -302,6 +305,23 @@ if (!c) {
       } catch {
         afficherMessage(`Votre code de retrait : ${r.code}`, 'info');
       }
+    });
+
+    const btnEnvoyer = document.getElementById('envoyer-code-livreur');
+    btnEnvoyer.addEventListener('click', async () => {
+      if (!await confirmer('Votre code à 6 chiffres sera visible par votre livreur dans sa mission pour qu’il puisse le copier et valider la livraison.',
+        { titre: 'Envoyer le code au livreur ?', oui: 'Envoyer le code', non: 'Plus tard' })) return;
+      await pendant(btnEnvoyer, async () => {
+        const { error: errEnvoi } = await supabase.rpc('envoyer_code_livreur', { p_commande_id: c.id });
+        if (errEnvoi) {
+          if (errEnvoi.code === 'PGRST202' || errEnvoi.code === '42883') {
+            return afficherMessage('Exécutez le script SQL 13_envoi_code_livreur.sql dans Supabase pour activer l’envoi direct au livreur.', 'erreur', 7000);
+          }
+          return afficherErreur(errEnvoi);
+        }
+        btnEnvoyer.outerHTML = `<span class="badge badge--succes">${icone('coche')}Code envoyé au livreur</span>`;
+        afficherMessage('Code transmis au livreur : il peut maintenant le copier et le saisir à la livraison.', 'succes', 6000);
+      }, 'Envoi…');
     });
 
     document.getElementById('voir-recu').addEventListener('click', () => {

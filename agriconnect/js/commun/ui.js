@@ -68,7 +68,7 @@ export function afficherSquelettes(conteneur, nombre = 6) {
 }
 
 // Barre de progression visuelle 5 étapes pour les commandes et missions
-const ETAPES_PROGRESSION = ['Commandée', 'Devis', 'Payée', 'En transport', 'Livrée'];
+const ETAPES_PROGRESSION = ['Commande', 'Devis', 'Payée', 'Transport', 'Livrée'];
 const RANG_STATUT = {
   en_attente_livreur: 0,
   devis_envoye: 1,

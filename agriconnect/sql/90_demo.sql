@@ -287,6 +287,7 @@ begin
   perform pg_temp.commande(v_mame,    l[15], 4, v_pape,   7, 9);   -- clôturée
   perform pg_temp.commande(v_babacar, l[4],  3, v_cheikh, 7, 7, 'orange_money');
   perform pg_temp.commande(v_fatou,   l[17], 3, v_aliou,  7, 6);   -- historique de Fatou
+  perform pg_temp.commande(v_fatou,   l[21], 20, v_cheikh, 6, 1);  -- livrée, prête à noter par Fatou (démo avis)
   perform pg_temp.commande(v_rokhaya, l[11], 2, v_aliou,  7, 5);
   perform pg_temp.commande(v_serigne, l[3], 100, v_cheikh, 6, 3);  -- livrée, pas encore notée
   perform pg_temp.commande(v_mame,    l[12], 5, v_pape,   5, 1);   -- en transport

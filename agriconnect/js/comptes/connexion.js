@@ -15,6 +15,7 @@ const AFFICHER_COMPTES_DEMO = true;
 const COMPTES_DEMO = [
   ['fatou@demo.agriconnect.sn', 'Fatou', 'Cliente banabana'],
   ['modou@demo.agriconnect.sn', 'Modou', 'Point relais · Mboro'],
+  ['astou@demo.agriconnect.sn', 'Astou', 'Point relais · Notto'],
   ['cheikh@demo.agriconnect.sn', 'Cheikh', 'Livreur'],
   ['awa@demo.agriconnect.sn', 'Awa', 'Productrice'],
   ['admin@demo.agriconnect.sn', 'Admin', 'Administrateur']

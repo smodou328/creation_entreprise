@@ -10,7 +10,7 @@ import { exigerRole } from '../commun/auth.js';
 import { afficherLayout, majCompteur } from '../commun/layout.js';
 import { esc, formatFCFA, formatQuantite, formatDate, formatDateHeure, formatPoids } from '../commun/format.js';
 import { icone } from '../commun/icones.js';
-import { etatVide, afficherErreur, afficherMessage, confirmer, ouvrirFenetre, activerOnglets, barreProgression } from '../commun/ui.js';
+import { etatVide, afficherErreur, afficherMessage, confirmer, ouvrirFenetre, activerOnglets, barreProgression, pendant } from '../commun/ui.js';
 import { STATUTS_COMMANDE, MOYENS_PAIEMENT, TYPES_INCIDENT, badge, nomProduit, imageProduit } from '../commun/statuts.js';
 import { ecouterTempsReel } from '../commun/temps-reel.js';
 import { urlPhoto, urlsPhotosPrivees, champPhotos, envoyerPhotos } from '../relais/photos.js';
@@ -182,12 +182,19 @@ function corps(c) {
   }
 
   if (['payee', 'en_transport', 'livree', 'deposee_point_retrait'].includes(c.statut)) {
+    const peutEnvoyer = ['payee', 'en_transport', 'deposee_point_retrait'].includes(c.statut) && (c.code_essais || 0) < 5;
     morceaux.push(`<div class="carte">
         <h3>Code de retrait</h3>
         <div class="code-retrait" data-code="${c.id}" aria-live="polite"><span>·</span><span>·</span><span>·</span><span>·</span><span>·</span><span>·</span></div>
         ${c.code_essais >= 5
           ? '<p class="petit encadre encadre--erreur centre">Code bloqué après 5 essais incorrects : contactez AgriConnect pour le débloquer.</p>'
-          : '<p class="petit texte-doux centre">À donner au livreur ou au point de retrait seulement à la réception.</p>'}
+          : `<div class="actions" style="justify-content:center;margin-top:8px">
+              <button class="btn btn--secondaire btn--petit" type="button" data-action="copier-code" data-id="${c.id}">Copier le code</button>
+              ${peutEnvoyer ? (c.code_envoye_le
+                ? `<span class="badge badge--succes" style="min-height:38px;padding:0 12px">${icone('coche')}Envoyé au livreur (${formatDateHeure(c.code_envoye_le)})</span>`
+                : `<button class="btn btn--petit" type="button" data-action="envoyer-code" data-id="${c.id}">${icone('camion')}Envoyer le code au livreur</button>`) : ''}
+            </div>
+            <p class="petit texte-doux centre" style="margin:8px 0 0">Ne transmettez ce code au livreur que lorsque vous êtes prêt à confirmer la réception.</p>`}
       </div>`);
   }
 
@@ -261,7 +268,10 @@ async function detailler(details) {
   const zoneCode = details.querySelector('[data-code]');
   if (zoneCode) {
     const { data: code } = await supabase.from('codes_retrait').select('code').eq('commande_id', c.id).maybeSingle();
-    if (code) zoneCode.innerHTML = [...code.code].map((d) => `<span>${d}</span>`).join('');
+    if (code) {
+      zoneCode.dataset.valeur = code.code;
+      zoneCode.innerHTML = [...code.code].map((d) => `<span>${d}</span>`).join('');
+    }
     zoneCode.setAttribute('aria-label', code ? `Code de retrait ${code.code.split('').join(' ')}` : 'Code indisponible');
   }
 
@@ -307,6 +317,36 @@ liste.addEventListener('click', async (e) => {
 
   if (b.dataset.action === 'noter') ouvrirNotation(c, charger);
   if (b.dataset.action === 'facture') imprimerFacture(c);
+  if (b.dataset.action === 'copier-code') {
+    const zoneCode = liste.querySelector(`[data-code="${CSS.escape(c.id)}"]`);
+    let codeVal = zoneCode?.dataset.valeur;
+    if (!codeVal) {
+      const { data: codeLigne } = await supabase.from('codes_retrait').select('code').eq('commande_id', c.id).maybeSingle();
+      codeVal = codeLigne?.code;
+    }
+    if (!codeVal) return afficherMessage('Code indisponible.', 'erreur');
+    try {
+      await navigator.clipboard.writeText(codeVal);
+      afficherMessage(`Code ${codeVal} copié.`, 'succes');
+    } catch {
+      afficherMessage(`Code de retrait : ${codeVal}`, 'info');
+    }
+  }
+  if (b.dataset.action === 'envoyer-code') {
+    if (!await confirmer(`Envoyer votre code de retrait au livreur ${c.livreur_prenom || ''} ? Il pourra le copier et le saisir pour confirmer la livraison.`,
+      { titre: 'Envoyer le code au livreur ?', oui: 'Envoyer le code', non: 'Annuler' })) return;
+    await pendant(b, async () => {
+      const { error } = await supabase.rpc('envoyer_code_livreur', { p_commande_id: c.id });
+      if (error) {
+        if (error.code === 'PGRST202' || error.code === '42883') {
+          return afficherMessage('Exécutez le script SQL 13_envoi_code_livreur.sql dans Supabase pour activer l’envoi direct au livreur.', 'erreur', 7000);
+        }
+        return afficherErreur(error);
+      }
+      afficherMessage('Code envoyé au livreur : il le reçoit directement dans sa mission.', 'succes', 6000);
+      charger();
+    }, 'Envoi…');
+  }
   if (b.dataset.action === 'recu') {
     const [{ data: mvt }, { data: codeLigne }] = await Promise.all([
       supabase.from('mouvements')
