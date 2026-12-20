@@ -11,10 +11,11 @@ import { afficherLayout, majCompteur } from '../commun/layout.js';
 import { esc, formatFCFA, formatQuantite, formatDate, formatDateHeure, formatPoids } from '../commun/format.js';
 import { icone } from '../commun/icones.js';
 import { etatVide, afficherErreur, afficherMessage, confirmer, ouvrirFenetre, activerOnglets, barreProgression, pendant } from '../commun/ui.js';
-import { STATUTS_COMMANDE, MOYENS_PAIEMENT, TYPES_INCIDENT, badge, nomProduit, imageProduit } from '../commun/statuts.js';
+import { STATUTS_COMMANDE, STATUTS_DEMANDE, MOYENS_PAIEMENT, TYPES_INCIDENT, badge, nomProduit, imageProduit } from '../commun/statuts.js';
 import { ecouterTempsReel } from '../commun/temps-reel.js';
 import { urlPhoto, urlsPhotosPrivees, champPhotos, envoyerPhotos } from '../relais/photos.js';
 import { ouvrirNotation } from '../catalogue/notation.js';
+import { ouvrirModaleDemandeProduit } from '../catalogue/demande-produit.js';
 import { demarrerCompteARebours, arreterTousLesComptes } from './compte-a-rebours.js';
 import { ouvrirRecuModal, imprimerFacturePDF } from './recu.js';
 
@@ -29,8 +30,9 @@ if (params.get('nouvelle')) {
 
 const liste = document.getElementById('liste-commandes');
 const EN_COURS = ['en_attente_livreur', 'devis_envoye', 'payee', 'en_transport', 'livree', 'deposee_point_retrait'];
-let onglet = 'en_cours';
+let onglet = params.get('onglet') === 'demandes' ? 'demandes' : 'en_cours';
 let commandes = [];
+let demandes = [];
 let premierChargement = true;
 const ouverts = new Set(idOuvert ? [idOuvert] : []);
 
@@ -39,15 +41,25 @@ function imprimerFacture(c) {
 }
 
 activerOnglets(document.getElementById('onglets'), (o) => { onglet = o; dessiner(); });
+if (onglet === 'demandes') {
+  document.querySelectorAll('#onglets [data-onglet]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.onglet === 'demandes')));
+}
 
 async function charger() {
   await supabase.rpc('liberer_expires'); // devis et réservations dépassés (CDC §7)
-  const { data, error } = await supabase.from('v_commandes_client').select('*').order('created_at', { ascending: false });
+  const [{ data, error }, resDem] = await Promise.all([
+    supabase.from('v_commandes_client').select('*').order('created_at', { ascending: false }),
+    supabase.from('v_demandes_produits').select('*').order('created_at', { ascending: false })
+  ]);
   if (error) {
     afficherErreur(error);
     return etatVide(liste, 'Impossible de charger vos commandes.', '', 'alerte');
   }
   commandes = data;
+  demandes = resDem.error ? [] : (resDem.data || []);
+  const nbDemActives = demandes.filter((d) => ['ouverte', 'en_recherche', 'disponible'].includes(d.statut)).length;
+  const elNbDem = document.getElementById('n-demandes');
+  if (elNbDem) elNbDem.textContent = nbDemActives;
   majCompteur('commandes', data.filter((c) => c.statut === 'devis_envoye' || (c.statut === 'livree' && !c.notee)).length);
   if (idOuvert) {
     const c = data.find((x) => x.id === idOuvert);
@@ -169,8 +181,35 @@ function corps(c) {
   return morceaux.join('');
 }
 
+function dessinerDemandes() {
+  const enteteBtn = `<div class="actions" style="margin:0 0 var(--espace-4)"><button class="btn btn--accent btn--petit" type="button" data-action="nouvelle-demande">${icone('plus')}Demander un produit hors catalogue</button></div>`;
+  if (!demandes.length) {
+    return etatVide(liste, 'Vous n’avez pas encore demandé de produit hors catalogue. Nos points relais peuvent rechercher pour vous auprès de tous nos producteurs.',
+      `<button class="btn btn--accent" type="button" data-action="nouvelle-demande">${icone('plus')}Demander un produit</button>`, 'recherche');
+  }
+  liste.innerHTML = `${enteteBtn}<div class="grille-missions">${demandes.map((d) => `
+    <article class="carte carte-mission">
+      <div class="carte__titre">
+        <h3>${esc(nomProduit(d.produit))} · ${formatQuantite(d.quantite, d.unite)}</h3>
+        ${badge(STATUTS_DEMANDE, d.statut)}
+      </div>
+      <p class="petit texte-doux">Demandé le ${formatDateHeure(d.created_at)}${d.zone ? ` · ${esc(d.zone)}` : ''}</p>
+      <dl class="details">
+        ${d.prix_max_souhaite ? `<dt>Budget max</dt><dd>${formatFCFA(d.prix_max_souhaite)} / ${d.unite === 'kg' ? 'kg' : 'sac'}</dd>` : ''}
+        ${d.point_relais_nom ? `<dt>Point relais</dt><dd>${esc(d.point_relais_nom)}${d.point_relais_commune ? ` (${esc(d.point_relais_commune)})` : ''}</dd>` : ''}
+      </dl>
+      ${d.commentaire ? `<p class="petit" style="margin:0">${esc(d.commentaire)}</p>` : ''}
+      ${d.reponse_relais ? `<div class="encadre ${d.statut === 'disponible' ? '' : 'encadre--accent'} petit"><strong>Suivi point relais :</strong> ${esc(d.reponse_relais)}${d.lot_prix_vente ? `<br>Prix vérifié : <strong>${formatFCFA(d.lot_prix_vente)} / ${d.lot_unite === 'kg' ? 'kg' : 'sac'}</strong>` : ''}</div>` : ''}
+      <div class="actions">
+        ${d.statut === 'disponible' && d.lot_id ? `<a class="btn btn--accent btn--petit" href="${RACINE}lot.html?id=${encodeURIComponent(d.lot_id)}">Voir le lot et commander</a>` : ''}
+        ${['ouverte', 'en_recherche'].includes(d.statut) ? `<button class="btn btn--texte btn--petit" type="button" data-action="annuler-demande" data-id="${d.id}">Annuler la demande</button>` : ''}
+      </div>
+    </article>`).join('')}</div>`;
+}
+
 function dessiner() {
   arreterTousLesComptes();
+  if (onglet === 'demandes') return dessinerDemandes();
   const visibles = commandes.filter((c) => (onglet === 'en_cours') === EN_COURS.includes(c.statut));
   if (!visibles.length) {
     return etatVide(liste, onglet === 'en_cours' ? 'Aucune commande en cours.' : 'Aucune commande terminée.',
@@ -226,6 +265,16 @@ async function detailler(details) {
 liste.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-action]');
   if (!b) return;
+  if (b.dataset.action === 'nouvelle-demande') {
+    return ouvrirModaleDemandeProduit(profil, { apresEnvoi: charger });
+  }
+  if (b.dataset.action === 'annuler-demande') {
+    if (!await confirmer('Votre demande de produit sera annulée.', { titre: 'Annuler la demande ?', oui: 'Annuler', non: 'Garder', danger: true })) return;
+    const { error } = await supabase.rpc('annuler_demande_produit', { p_demande_id: b.dataset.id });
+    if (error) return afficherErreur(error);
+    afficherMessage('Demande annulée.', 'succes');
+    return charger();
+  }
   const c = commandes.find((x) => x.id === b.dataset.id);
   if (!c) return;
 
@@ -379,4 +428,4 @@ liste.addEventListener('click', async (e) => {
 });
 
 charger();
-ecouterTempsReel('client-commandes', ['commandes', 'suivis', 'bons_achat'], charger);
+ecouterTempsReel('client-commandes', ['commandes', 'suivis', 'bons_achat', 'demandes_produits'], charger);

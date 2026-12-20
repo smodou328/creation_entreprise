@@ -6,7 +6,7 @@
 
 import { lien } from './chemins.js';
 import { supabase } from './config.js';
-import { esc, formatFCFA } from './format.js';
+import { esc, formatFCFA, formatQuantite } from './format.js';
 import { icone } from './icones.js';
 import { nomProduit } from './statuts.js';
 import { t } from './langue.js';
@@ -16,11 +16,27 @@ async function chargerItems(profil) {
   const items = [];
   try {
     if (profil.role === 'client') {
-      const { data } = await supabase.from('v_commandes_client')
-        .select('id, reference, produit, statut, notee, total_livre')
-        .in('statut', ['devis_envoye', 'livree', 'deposee_point_retrait'])
-        .order('created_at', { ascending: false })
-        .limit(12);
+      const [{ data }, resDem] = await Promise.all([
+        supabase.from('v_commandes_client')
+          .select('id, reference, produit, statut, notee, total_livre')
+          .in('statut', ['devis_envoye', 'livree', 'deposee_point_retrait'])
+          .order('created_at', { ascending: false })
+          .limit(12),
+        supabase.from('v_demandes_produits')
+          .select('id, produit, lot_id, reponse_relais, statut')
+          .eq('statut', 'disponible')
+          .order('updated_at', { ascending: false })
+          .limit(10)
+      ]);
+      for (const d of (resDem?.error ? [] : (resDem?.data || []))) {
+        items.push({
+          icone: 'verifie',
+          ton: 'vert',
+          titre: `Produit trouvé : ${nomProduit(d.produit)} disponible !`,
+          detail: d.reponse_relais || 'Publié au catalogue — commandez dès maintenant',
+          href: d.lot_id ? `${lien('/lot.html')}?id=${encodeURIComponent(d.lot_id)}` : `${lien('/commandes.html')}?onglet=demandes`
+        });
+      }
       for (const c of (data || [])) {
         if (c.statut === 'devis_envoye') {
           items.push({
@@ -77,10 +93,20 @@ async function chargerItems(profil) {
     } else if (profil.role === 'point_relais') {
       const { data: point } = await supabase.from('points').select('id').eq('responsable_id', profil.id).eq('type', 'relais').maybeSingle();
       if (point) {
-        const [{ data: decls }, { data: bons }] = await Promise.all([
+        const [{ data: decls }, { data: bons }, resDem] = await Promise.all([
           supabase.from('lots').select('id, produit').eq('point_relais_id', point.id).eq('statut', 'declare').limit(10),
-          supabase.from('v_enlevements').select('reference, produit, bon_statut, commande_statut').limit(20)
+          supabase.from('v_enlevements').select('reference, produit, bon_statut, commande_statut').limit(20),
+          supabase.from('v_demandes_produits').select('id, produit, quantite, unite, zone').eq('statut', 'ouverte').order('created_at', { ascending: false }).limit(10)
         ]);
+        for (const d of (resDem?.error ? [] : (resDem?.data || []))) {
+          items.push({
+            icone: 'recherche',
+            ton: 'accent',
+            titre: `Demande client : ${nomProduit(d.produit)} (${formatQuantite(d.quantite, d.unite)})`,
+            detail: `${d.zone ? `Zone : ${d.zone} — ` : ''}Recherchez chez nos producteurs`,
+            href: `${lien('/relais.html')}?onglet=demandes`
+          });
+        }
         for (const l of (decls || [])) {
           items.push({
             icone: 'verifie',

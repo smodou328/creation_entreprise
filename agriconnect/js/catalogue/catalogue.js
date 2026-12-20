@@ -14,6 +14,7 @@ import { PRODUITS } from '../commun/statuts.js';
 import { t } from '../commun/langue.js';
 import { renderCarteLot } from './carte-lot.js';
 import { getFavoris, basculerFavori } from './favoris.js';
+import { ouvrirModaleDemandeProduit } from './demande-produit.js';
 
 const PAR_PAGE = 20;
 const profil = await getProfil();
@@ -169,8 +170,11 @@ async function charger() {
 
   if (!visibles.length) {
     pagination.innerHTML = '';
-    return etatVide(zone, 'Aucun lot ne correspond à ta recherche.',
-      '<button class="btn btn--secondaire btn--petit" type="button" data-effacer>Effacer les filtres</button>', 'recherche');
+    const btnDemande = (!profil || profil.role === 'client')
+      ? ` <button class="btn btn--accent btn--petit" type="button" data-demander-produit="${esc(etat.q)}">${icone('plus')}Demander ce produit aux points relais</button>`
+      : '';
+    return etatVide(zone, 'Aucun lot ne correspond à votre recherche.',
+      `<div class="actions" style="justify-content:center"><button class="btn btn--secondaire btn--petit" type="button" data-effacer>Effacer les filtres</button>${btnDemande}</div>`, 'recherche');
   }
   zone.innerHTML = visibles.map((lot) => renderCarteLot(lot, comptes.get(lot.produit) || 1)).join('');
 
@@ -243,7 +247,20 @@ zone.addEventListener('click', (e) => {
     return;
   }
   if (e.target.closest('[data-effacer]')) effacer();
+  const btnDem = e.target.closest('[data-demander-produit]');
+  if (btnDem) ouvrirModaleDemandeProduit(profil, { produitInitial: btnDem.dataset.demanderProduit || '' });
 });
+
+const blocDemande = document.getElementById('bloc-demande-produit');
+const btnDemandeBas = document.getElementById('btn-demander-produit');
+if (profil && profil.role !== 'client') {
+  blocDemande?.classList.add('cache');
+} else if (btnDemandeBas) {
+  btnDemandeBas.innerHTML = `${icone('plus')}Demander un produit`;
+  btnDemandeBas.addEventListener('click', () => {
+    ouvrirModaleDemandeProduit(profil, { produitInitial: etat.q });
+  });
+}
 
 window.addEventListener('agri:langue', () => {
   appliquerTextesCatalogue();

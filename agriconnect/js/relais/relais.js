@@ -31,8 +31,10 @@ if (!point) {
 }
 
 const params = new URLSearchParams(location.search);
-let onglet = params.get('declarer') ? 'declarer' : 'a_faire';
-const donnees = { lots: [], bons: [], producteurs: [], remunerations: 0 };
+let onglet = params.get('declarer') ? 'declarer' : (params.get('onglet') || 'a_faire');
+let filtreDemandes = 'toutes';
+const donnees = { lots: [], bons: [], producteurs: [], demandes: [], remunerations: 0 };
+let preRemplirDeclaration = null;
 
 const boutonsOnglets = document.getElementById('onglets');
 activerOnglets(boutonsOnglets, (o) => { onglet = o; dessiner(); });
@@ -43,11 +45,12 @@ function choisirOnglet(o) {
 }
 
 async function charger() {
-  const [lots, bons, prods, mvts] = await Promise.all([
+  const [lots, bons, prods, mvts, dems] = await Promise.all([
     supabase.from('lots').select('*').eq('point_relais_id', point.id).order('created_at', { ascending: false }),
     supabase.from('v_enlevements').select('*').order('created_at', { ascending: false }),
     supabase.from('producteurs').select('id, nom, prenom, village, telephone, qualifie, statut, profil_id').eq('point_relais_id', point.id).order('nom'),
-    supabase.from('mouvements').select('montant').eq('type', 'remuneration_point_relais').eq('beneficiaire_id', profil.id)
+    supabase.from('mouvements').select('montant').eq('type', 'remuneration_point_relais').eq('beneficiaire_id', profil.id),
+    supabase.from('v_demandes_produits').select('*').order('created_at', { ascending: false })
   ]);
   const erreur = lots.error || bons.error || prods.error;
   if (erreur) {
@@ -57,12 +60,16 @@ async function charger() {
   donnees.lots = lots.data;
   donnees.bons = bons.data;
   donnees.producteurs = prods.data;
+  donnees.demandes = dems.error ? [] : (dems.data || []);
   donnees.remunerations = (mvts.data || []).reduce((s, m) => s + m.montant, 0);
 
   const aFaire = aFaireListes();
   const n = aFaire.declarations.length + aFaire.bons.length + aFaire.enlevements.length;
+  const nDem = donnees.demandes.filter((d) => ['ouverte', 'en_recherche'].includes(d.statut)).length;
   document.getElementById('n-a_faire').textContent = n;
-  majCompteur('relais', n);
+  const elDem = document.getElementById('n-demandes');
+  if (elDem) elDem.textContent = nDem;
+  majCompteur('relais', n + nDem);
 
   document.getElementById('indicateurs').innerHTML = `
     <div class="indicateur indicateur--fort"><div class="indicateur__libelle">Rémunérations</div><div class="indicateur__valeur">${formatFCFA(donnees.remunerations)}</div></div>
@@ -137,6 +144,116 @@ function ongletAFaire() {
   zone.innerHTML = html;
 }
 
+// ------------------------------------------------------ Demandes clients
+const BADGE_DEMANDE_RELAIS = {
+  ouverte:      { libelle: 'Nouvelle demande', ton: 'alerte' },
+  en_recherche: { libelle: 'En recherche', ton: 'info' },
+  disponible:   { libelle: 'Trouvé & publié', ton: 'succes' },
+  annulee:      { libelle: 'Annulée', ton: 'neutre' }
+};
+
+function carteDemandeRelais(d) {
+  const clientNom = `${d.client_prenom || ''} ${d.client_nom || ''}`.trim() || 'Acheteur';
+  const uniteTexte = d.unite === 'kg' ? 'kg' : 'sac';
+  const estOuverte = d.statut === 'ouverte';
+  const estEnCours = d.statut === 'ouverte' || d.statut === 'en_recherche';
+
+  const actionsHtml = estOuverte
+    ? `<div class="carte-demande__actions">
+        <button class="btn btn--petit" type="button" data-action="prendre-demande" data-id="${d.id}">${icone('coche')}Prendre en charge</button>
+        <button class="btn btn--secondaire btn--petit" type="button" data-action="chercher-producteurs" data-id="${d.id}">${icone('partenaires')}Producteurs du réseau</button>
+      </div>
+      <button class="btn btn--texte btn--petit carte-demande__secondaire" type="button" data-action="repondre-demande" data-id="${d.id}">${icone('verifie')}Déjà disponible ? Publier &amp; notifier le client</button>`
+    : (estEnCours
+      ? `<div class="carte-demande__actions">
+          <button class="btn btn--secondaire btn--petit" type="button" data-action="chercher-producteurs" data-id="${d.id}">${icone('partenaires')}Producteurs du réseau</button>
+          <button class="btn btn--accent btn--petit" type="button" data-action="repondre-demande" data-id="${d.id}">${icone('coche')}Marquer disponible</button>
+        </div>`
+      : (d.statut === 'disponible' && d.lot_id
+        ? `<a class="btn btn--secondaire btn--petit btn--bloc" href="${RACINE}lot.html?id=${encodeURIComponent(d.lot_id)}">${icone('verifie')}Voir le lot publié au catalogue</a>`
+        : `<p class="petit texte-doux" style="margin:0">${d.statut === 'disponible' ? 'Client notifié de la disponibilité.' : 'Demande annulée par le client.'}</p>`));
+
+  return `
+    <article class="carte carte-demande carte-demande--${esc(d.statut)}">
+      <header class="carte-demande__tete">
+        <div class="carte-demande__identite">
+          <span class="carte-demande__icone">${icone('paquet')}</span>
+          <div class="carte-demande__titres">
+            <h3>${esc(nomProduit(d.produit))}</h3>
+            <div class="carte-demande__meta">
+              <span class="carte-demande__qte">${formatQuantite(d.quantite, d.unite)}</span>
+              <span class="carte-demande__date">${icone('horloge')}${formatDateHeure(d.created_at)}</span>
+            </div>
+          </div>
+        </div>
+        ${badge(BADGE_DEMANDE_RELAIS, d.statut)}
+      </header>
+
+      <div class="carte-demande__infos">
+        <div class="carte-demande__info">
+          <span class="carte-demande__info-ic">${icone('profil')}</span>
+          <div>
+            <span class="carte-demande__label">Acheteur</span>
+            <strong class="carte-demande__val">${esc(clientNom)}</strong>
+            ${d.client_telephone ? `<a class="carte-demande__tel" href="tel:+${esc(d.client_telephone)}">${icone('telephone')}${esc(formatTelephone(d.client_telephone))}</a>` : ''}
+          </div>
+        </div>
+        <div class="carte-demande__info">
+          <span class="carte-demande__info-ic">${icone('lieu')}</span>
+          <div>
+            <span class="carte-demande__label">Zone de livraison</span>
+            <strong class="carte-demande__val">${esc(d.zone || 'Non précisée')}</strong>
+          </div>
+        </div>
+        ${d.prix_max_souhaite ? `
+        <div class="carte-demande__info carte-demande__info--budget">
+          <span class="carte-demande__info-ic">${icone('portefeuille')}</span>
+          <div>
+            <span class="carte-demande__label">Budget max souhaité</span>
+            <strong class="carte-demande__val">${formatFCFA(d.prix_max_souhaite)} / ${uniteTexte}</strong>
+          </div>
+        </div>` : ''}
+      </div>
+
+      ${d.commentaire ? `<blockquote class="carte-demande__note"><span>Note du client</span><p>« ${esc(d.commentaire)} »</p></blockquote>` : ''}
+      ${d.reponse_relais ? `<div class="carte-demande__suivi">${icone('info')}<div><span>Votre suivi</span><p>${esc(d.reponse_relais)}</p></div></div>` : ''}
+
+      <footer class="carte-demande__pied">${actionsHtml}</footer>
+    </article>`;
+}
+
+function ongletDemandes() {
+  if (!donnees.demandes.length) {
+    return etatVide(zone, 'Aucune demande client hors catalogue pour le moment. Dès qu’un acheteur recherche un produit absent du catalogue, sa demande apparaît ici.', '', 'recherche');
+  }
+  const nbATraiter = donnees.demandes.filter((d) => ['ouverte', 'en_recherche'].includes(d.statut)).length;
+  const nbTrouvees = donnees.demandes.filter((d) => d.statut === 'disponible').length;
+  const liste = donnees.demandes.filter((d) => {
+    if (filtreDemandes === 'a_traiter') return ['ouverte', 'en_recherche'].includes(d.statut);
+    if (filtreDemandes === 'disponible') return d.statut === 'disponible';
+    return true;
+  });
+
+  zone.innerHTML = `
+    <div class="demandes-entete">
+      <div class="demandes-parcours">
+        <span class="demandes-etape"><strong>1</strong> Prenez en charge</span>
+        <span class="demandes-fleche" aria-hidden="true">→</span>
+        <span class="demandes-etape"><strong>2</strong> Cherchez chez nos producteurs</span>
+        <span class="demandes-fleche" aria-hidden="true">→</span>
+        <span class="demandes-etape"><strong>3</strong> Publiez &amp; notifiez</span>
+      </div>
+      <div class="demandes-filtres" role="group" aria-label="Filtrer les demandes">
+        <button type="button" class="demande-filtre ${filtreDemandes === 'toutes' ? 'actif' : ''}" data-filtre-demande="toutes">Toutes <span>${donnees.demandes.length}</span></button>
+        <button type="button" class="demande-filtre ${filtreDemandes === 'a_traiter' ? 'actif' : ''}" data-filtre-demande="a_traiter">À traiter <span>${nbATraiter}</span></button>
+        <button type="button" class="demande-filtre ${filtreDemandes === 'disponible' ? 'actif' : ''}" data-filtre-demande="disponible">Publiées <span>${nbTrouvees}</span></button>
+      </div>
+    </div>
+    ${liste.length
+      ? `<div class="grille-demandes">${liste.map(carteDemandeRelais).join('')}</div>`
+      : '<div class="carte centre petit texte-doux" style="padding:var(--espace-5)">Aucune demande dans cette catégorie.</div>'}`;
+}
+
 // ------------------------------------------------------ Déclarer un lot
 function ongletDeclarer() {
   const qualifies = donnees.producteurs.filter((p) => p.qualifie && p.statut === 'actif');
@@ -144,7 +261,9 @@ function ongletDeclarer() {
     return etatVide(zone, 'Aucun producteur qualifié sur votre point. Ajoutez un producteur, puis attendez sa qualification par AgriConnect.',
       `<a class="btn" href="${RACINE}relais/producteurs.html">Mes producteurs</a>`, 'partenaires');
   }
-  const choisi = params.get('declarer');
+  const pre = preRemplirDeclaration;
+  preRemplirDeclaration = null;
+  const choisi = pre?.producteurId || params.get('declarer');
   zone.innerHTML = `
     <form id="form-declarer" class="carte formulaire page--etroite" novalidate>
       <h2>Déclaration après l’appel du producteur</h2>
@@ -195,6 +314,23 @@ function ongletDeclarer() {
     if (!enKg && Number(form.poids.value) <= 1) form.poids.value = 50;
   });
   majUnite();
+  if (pre?.produit) {
+    const codeExistant = Object.keys(PRODUITS).find((k) => k === pre.produit || PRODUITS[k].nom.toLowerCase() === pre.produit.toLowerCase());
+    if (codeExistant) {
+      form.produit.value = codeExistant;
+      majUnite();
+    } else {
+      form.produit.value = '__autre__';
+      majUnite();
+      champAutre.value = pre.produit;
+    }
+    if (pre.unite) {
+      form.unite.value = pre.unite;
+      document.getElementById('bloc-poids').classList.toggle('cache', pre.unite === 'kg');
+      if (pre.unite === 'sac' && Number(form.poids.value) <= 1) form.poids.value = 50;
+    }
+    if (pre.quantite) form.quantite.value = String(pre.quantite);
+  }
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const produitFinal = resoudreProduitSaisi(form.produit.value, champAutre.value);
@@ -275,11 +411,16 @@ function ongletHistorique() {
 }
 
 function dessiner() {
-  ({ a_faire: ongletAFaire, declarer: ongletDeclarer, lots: ongletLots, historique: ongletHistorique }[onglet] || ongletAFaire)();
+  ({ a_faire: ongletAFaire, demandes: ongletDemandes, declarer: ongletDeclarer, lots: ongletLots, historique: ongletHistorique }[onglet] || ongletAFaire)();
 }
 
 // --------------------------------------------------------------- Actions
 zone.addEventListener('click', async (e) => {
+  const fil = e.target.closest('[data-filtre-demande]');
+  if (fil) {
+    filtreDemandes = fil.dataset.filtreDemande;
+    return ongletDemandes();
+  }
   const aller = e.target.closest('[data-aller]');
   if (aller) return choisirOnglet(aller.dataset.aller);
   const b = e.target.closest('[data-action]');
@@ -302,6 +443,26 @@ zone.addEventListener('click', async (e) => {
     if (error) return afficherErreur(error);
     afficherMessage('Refus enregistré : AgriConnect va proposer un producteur de réserve.', 'succes');
     charger();
+  }
+
+  if (b.dataset.action === 'prendre-demande') {
+    const { error } = await supabase.rpc('prendre_en_charge_demande', {
+      p_demande_id: b.dataset.id,
+      p_reponse: `Pris en charge par ${point.nom} : recherche en cours auprès des producteurs.`
+    });
+    if (error) return afficherErreur(error);
+    afficherMessage('Demande prise en charge : contactez les producteurs du réseau.', 'succes');
+    return charger();
+  }
+
+  if (b.dataset.action === 'chercher-producteurs') {
+    const dem = donnees.demandes.find((x) => x.id === b.dataset.id);
+    if (dem) return ouvrirRechercheProducteurs(dem);
+  }
+
+  if (b.dataset.action === 'repondre-demande') {
+    const dem = donnees.demandes.find((x) => x.id === b.dataset.id);
+    if (dem) return ouvrirReponseDemande(dem);
   }
 
   if (b.dataset.action === 'controler') ouvrirControle(bon);
@@ -467,7 +628,131 @@ function imprimerBonAchat(bon) {
   setTimeout(() => cadre.remove(), 2000);
 }
 
+// Recherche sur l'ensemble des producteurs qualifiés du réseau AgriConnect
+async function ouvrirRechercheProducteurs(dem) {
+  const { element, fermer } = ouvrirFenetre(`
+    <h2>Rechercher « ${esc(nomProduit(dem.produit))} »</h2>
+    <p class="petit texte-doux">Ensemble des producteurs qualifiés du réseau AgriConnect (${formatQuantite(dem.quantite, dem.unite)} demandés).</p>
+    <div class="champ" style="margin-bottom:12px">
+      <label class="sr-only" for="q-prods-reseau">Filtrer les producteurs</label>
+      <input id="q-prods-reseau" type="search" placeholder="Filtrer par nom, village, commune ou produit habituel…">
+    </div>
+    <div id="liste-prods-reseau" class="recherche-prods-liste"><div class="chargement">Recherche sur tout le réseau…</div></div>
+    <div class="actions" style="margin-top:12px"><button class="btn btn--texte btn--bloc" type="button" data-fermer>Fermer</button></div>`);
+
+  const zoneRes = element.querySelector('#liste-prods-reseau');
+  const champQ = element.querySelector('#q-prods-reseau');
+  let tous = [];
+
+  const { data, error } = await supabase.rpc('rechercher_producteurs_reseau', { p_terme: '' });
+  if (error) {
+    zoneRes.innerHTML = `<p class="encadre encadre--erreur petit">${esc(error.message || 'Impossible de charger les producteurs du réseau.')}</p>`;
+    return;
+  }
+  tous = data || [];
+
+  const afficher = () => {
+    const q = champQ.value.trim().toLowerCase();
+    const filtres = tous.filter((p) => {
+      if (!q) return true;
+      const txt = `${p.prenom} ${p.nom} ${p.village} ${p.commune} ${p.point_relais_nom || ''} ${(p.produits_habituels || []).map(nomProduit).join(' ')}`.toLowerCase();
+      return txt.includes(q);
+    });
+    if (!filtres.length) {
+      zoneRes.innerHTML = '<p class="petit texte-doux centre">Aucun producteur ne correspond à ce filtre.</p>';
+      return;
+    }
+    zoneRes.innerHTML = filtres.map((p) => {
+      const nomComplet = `${p.prenom} ${p.nom}`.trim();
+      const initiales = `${(p.prenom || '')[0] || ''}${(p.nom || '')[0] || ''}`.toUpperCase() || 'P';
+      return `
+      <div class="prod-reseau ${p.est_mon_producteur ? 'prod-reseau--local' : ''}">
+        <div class="prod-reseau__haut">
+          <div class="prod-reseau__identite">
+            <span class="avatar prod-reseau__avatar">${esc(initiales)}</span>
+            <div>
+              <strong>${esc(nomComplet)}</strong>
+              <p class="petit texte-doux" style="margin:2px 0 0">${esc(p.village)}${p.commune ? `, ${esc(p.commune)}` : ''}${p.point_relais_nom ? ` · ${esc(p.point_relais_nom)}` : ''}</p>
+            </div>
+          </div>
+          <span class="badge ${p.est_mon_producteur ? 'badge--succes' : 'badge--info'}">${p.est_mon_producteur ? 'Votre relais' : esc(p.point_relais_commune || p.point_relais_nom || 'Autre relais')}</span>
+        </div>
+        ${p.produits_habituels?.length ? `<div class="prod-reseau__chips">${p.produits_habituels.map((pr) => `<span class="prod-reseau__chip">${esc(nomProduit(pr))}</span>`).join('')}</div>` : ''}
+        <div class="prod-reseau__actions">
+          ${p.telephone ? `<a class="btn btn--secondaire btn--petit" href="tel:+${esc(p.telephone)}">${icone('telephone')}Appeler (${esc(formatTelephone(p.telephone))})</a>` : ''}
+          ${p.est_mon_producteur ? `<button class="btn btn--petit" type="button" data-declarer-pour="${p.id}">${icone('plus')}Déclarer « ${esc(nomProduit(dem.produit))} »</button>` : ''}
+        </div>
+      </div>`;
+    }).join('');
+  };
+
+  champQ.addEventListener('input', afficher);
+  zoneRes.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-declarer-pour]');
+    if (!btn) return;
+    preRemplirDeclaration = {
+      producteurId: btn.dataset.declarerPour,
+      produit: dem.produit,
+      quantite: dem.quantite,
+      unite: dem.unite
+    };
+    fermer();
+    choisirOnglet('declarer');
+  });
+  afficher();
+}
+
+// Marque une demande client comme disponible (avec lien vers un lot vérifié)
+function ouvrirReponseDemande(dem) {
+  const lotsDispo = donnees.lots.filter((l) => l.statut === 'disponible');
+  const norm = (s) => String(s || '').toLowerCase();
+  const tries = [...lotsDispo].sort((a, b) => {
+    const ma = norm(nomProduit(a.produit)).includes(norm(dem.produit)) ? 0 : 1;
+    const mb = norm(nomProduit(b.produit)).includes(norm(dem.produit)) ? 0 : 1;
+    return ma - mb;
+  });
+
+  const { element, fermer } = ouvrirFenetre(`
+    <h2>Marquer « ${esc(nomProduit(dem.produit))} » disponible</h2>
+    <p class="petit texte-doux">Associez le lot vérifié au catalogue pour que le client puisse le commander immédiatement.</p>
+    <form class="formulaire" id="form-rep-demande" novalidate>
+      <div class="champ">
+        <label for="rep-lot">Lot disponible au catalogue</label>
+        <select id="rep-lot">
+          ${tries.map((l) => `<option value="${l.id}">${esc(nomProduit(l.produit))} — ${formatQuantite(l.quantite_disponible, l.unite)} · ${formatFCFA(l.prix_vente_unitaire)} (${esc(nomProducteur(l.producteur_id))})</option>`).join('')}
+          <option value="">Aucun lot lié (message simple uniquement)</option>
+        </select>
+        ${!tries.length ? '<p class="aide">Publiez d’abord le lot vérifié via l’onglet « Déclarer un lot » pour que le client puisse commander en 1 clic.</p>' : ''}
+      </div>
+      <div class="champ">
+        <label for="rep-msg">Message au client</label>
+        <textarea id="rep-msg" placeholder="Ex. Produit trouvé chez un producteur de Mboro et publié au catalogue !">Produit trouvé et publié au catalogue : vous pouvez le commander dès maintenant.</textarea>
+      </div>
+      <div class="actions actions--colonne">
+        <button class="btn btn--accent" type="submit">Notifier le client</button>
+        <button class="btn btn--texte" type="button" data-fermer>Annuler</button>
+      </div>
+    </form>`);
+
+  element.querySelector('#form-rep-demande').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const lotId = element.querySelector('#rep-lot').value || null;
+    const msg = element.querySelector('#rep-msg').value.trim();
+    await pendant(ev.submitter, async () => {
+      const { error } = await supabase.rpc('repondre_demande_produit', {
+        p_demande_id: dem.id,
+        p_lot_id: lotId,
+        p_reponse: msg
+      });
+      if (error) return afficherErreur(error);
+      fermer();
+      afficherMessage('Client notifié : le produit est marqué disponible !', 'succes');
+      charger();
+    }, 'Envoi…');
+  });
+}
+
 if (params.get('verifie')) afficherMessage('Lot vérifié : il est au catalogue.', 'succes');
 boutonsOnglets.querySelectorAll('[data-onglet]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.onglet === onglet)));
 charger();
-ecouterTempsReel('relais-tableau', ['lots', 'bons_achat', 'commandes'], charger, { peutActualiser: () => onglet !== 'declarer' });
+ecouterTempsReel('relais-tableau', ['lots', 'bons_achat', 'commandes', 'demandes_produits'], charger, { peutActualiser: () => onglet !== 'declarer' });

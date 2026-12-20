@@ -96,3 +96,389 @@
 @media (min-width: 900px) {
   .colonnes-relais { display: grid; grid-template-columns: 1fr 1fr; gap: var(--espace-5); align-items: start; }
 }
+
+/* ------------------------------------------- Onglet Demandes clients */
+.demandes-entete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-3);
+  padding: var(--espace-3) var(--espace-4);
+  margin-bottom: var(--espace-4);
+  border-radius: var(--rayon);
+  background: var(--color-agri-vert-tres-pale);
+  border: 1px solid var(--color-agri-bordure);
+}
+
+.demandes-parcours {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--color-agri-texte-doux);
+}
+.demandes-etape {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+  color: var(--color-agri-texte);
+}
+.demandes-etape strong {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--color-agri-vert);
+  color: var(--color-agri-blanc);
+  font-size: 11px;
+  font-weight: 700;
+}
+.demandes-fleche {
+  color: var(--color-agri-vert-clair);
+  font-weight: 700;
+}
+
+.demandes-filtres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.demande-filtre {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--rayon-rond);
+  border: 1px solid var(--color-agri-bordure);
+  background: var(--color-agri-blanc);
+  color: var(--color-agri-texte-doux);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.demande-filtre:hover {
+  border-color: var(--color-agri-vert);
+  color: var(--color-agri-vert);
+}
+.demande-filtre.actif {
+  background: var(--color-agri-vert);
+  border-color: var(--color-agri-vert);
+  color: var(--color-agri-blanc);
+}
+.demande-filtre span {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--rayon-rond);
+  background: var(--color-agri-vert-pale);
+  color: var(--color-agri-vert);
+  font-size: 11px;
+  font-weight: 700;
+}
+.demande-filtre.actif span {
+  background: var(--color-agri-blanc-voile);
+  color: var(--color-agri-blanc);
+}
+
+.grille-demandes {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--espace-4);
+  align-items: stretch;
+}
+@media (min-width: 980px) {
+  .grille-demandes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.carte-demande {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+  padding: var(--espace-4);
+  border-left: 4px solid var(--color-agri-bordure);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.carte-demande:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px var(--color-agri-ombre);
+}
+.carte-demande--ouverte { border-left-color: var(--color-agri-accent); }
+.carte-demande--en_recherche { border-left-color: var(--color-agri-vert); }
+.carte-demande--disponible { border-left-color: var(--color-agri-vert-clair); }
+.carte-demande--annulee { opacity: 0.72; }
+
+.carte-demande__tete {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--espace-3);
+  flex-wrap: wrap;
+}
+.carte-demande__identite {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--espace-3);
+  min-width: 0;
+  flex: 1 1 200px;
+}
+.carte-demande__icone {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--rayon);
+  background: var(--color-agri-vert-pale);
+  color: var(--color-agri-vert);
+}
+.carte-demande--ouverte .carte-demande__icone {
+  background: var(--color-agri-accent-pale);
+  color: var(--color-agri-accent-fonce);
+}
+.carte-demande__icone svg { width: 22px; height: 22px; }
+
+.carte-demande__titres { min-width: 0; flex: 1; }
+.carte-demande__titres h3 {
+  margin: 0 0 6px;
+  font-size: 18px;
+  line-height: 1.25;
+  color: var(--color-agri-texte);
+}
+.carte-demande__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.carte-demande__qte {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: var(--rayon-rond);
+  background: var(--color-agri-vert-pale);
+  color: var(--color-agri-vert);
+  font-size: 13px;
+  font-weight: 700;
+}
+.carte-demande__date {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+  color: var(--color-agri-texte-doux);
+}
+.carte-demande__date svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+.carte-demande__infos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: var(--espace-2);
+  padding: var(--espace-3);
+  border-radius: var(--rayon-petit);
+  background: var(--color-agri-fond);
+  border: 1px solid var(--color-agri-bordure);
+}
+.carte-demande__info {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+.carte-demande__info-ic {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--rayon-petit);
+  background: var(--color-agri-blanc);
+  border: 1px solid var(--color-agri-bordure);
+  color: var(--color-agri-vert);
+}
+.carte-demande__info-ic svg { width: 16px; height: 16px; }
+.carte-demande__info--budget .carte-demande__info-ic {
+  background: var(--color-agri-accent-pale);
+  border-color: var(--color-agri-accent-bordure);
+  color: var(--color-agri-accent-fonce);
+}
+.carte-demande__label {
+  display: block;
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-agri-texte-doux);
+  margin-bottom: 2px;
+}
+.carte-demande__val {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-agri-texte);
+  word-break: break-word;
+}
+.carte-demande__tel {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: var(--rayon-rond);
+  background: var(--color-agri-vert-pale);
+  color: var(--color-agri-vert);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.carte-demande__tel:hover { background: var(--color-agri-vert); color: var(--color-agri-blanc); }
+.carte-demande__tel svg { width: 13px; height: 13px; }
+
+.carte-demande__note {
+  margin: 0;
+  padding: var(--espace-2) var(--espace-3);
+  border-radius: var(--rayon-petit);
+  background: var(--color-agri-accent-pale);
+  border-left: 3px solid var(--color-agri-accent);
+}
+.carte-demande__note span {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-agri-accent-fonce);
+  margin-bottom: 2px;
+}
+.carte-demande__note p {
+  margin: 0;
+  font-size: 13.5px;
+  font-style: italic;
+  color: var(--color-agri-texte);
+}
+
+.carte-demande__suivi {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: var(--espace-2) var(--espace-3);
+  border-radius: var(--rayon-petit);
+  background: var(--color-agri-vert-tres-pale);
+  border: 1px solid var(--color-agri-bordure);
+}
+.carte-demande__suivi svg {
+  width: 16px;
+  height: 16px;
+  color: var(--color-agri-vert);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.carte-demande__suivi span {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-agri-vert);
+}
+.carte-demande__suivi p {
+  margin: 2px 0 0;
+  font-size: 13.5px;
+  color: var(--color-agri-texte);
+}
+
+.carte-demande__pied {
+  margin-top: auto;
+  padding-top: var(--espace-3);
+  border-top: 1px solid var(--color-agri-bordure);
+  display: grid;
+  gap: var(--espace-2);
+}
+.carte-demande__actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--espace-2);
+}
+.carte-demande__actions .btn {
+  width: 100%;
+  justify-content: center;
+  text-align: center;
+}
+.carte-demande__secondaire {
+  width: 100%;
+  justify-content: center;
+  font-size: 13px;
+}
+@media (max-width: 520px) {
+  .carte-demande__actions {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ------------------------------------------- Modale producteurs réseau */
+.recherche-prods-liste {
+  display: grid;
+  gap: var(--espace-3);
+  max-height: 52vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.prod-reseau {
+  display: grid;
+  gap: var(--espace-2);
+  padding: var(--espace-3);
+  border: 1px solid var(--color-agri-bordure);
+  border-radius: var(--rayon);
+  background: var(--color-agri-fond);
+}
+.prod-reseau--local {
+  background: var(--color-agri-vert-tres-pale);
+  border-color: var(--color-agri-vert-clair);
+}
+
+.prod-reseau__haut {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--espace-2);
+  flex-wrap: wrap;
+}
+.prod-reseau__identite {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-2);
+  min-width: 0;
+}
+.prod-reseau__avatar {
+  width: 38px;
+  height: 38px;
+  font-size: 14px;
+}
+.prod-reseau__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.prod-reseau__chip {
+  padding: 2px 9px;
+  border-radius: var(--rayon-rond);
+  background: var(--color-agri-blanc);
+  border: 1px solid var(--color-agri-bordure);
+  font-size: 12px;
+  color: var(--color-agri-texte-doux);
+}
+.prod-reseau__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-2);
+  padding-top: 4px;
+}

@@ -44,6 +44,13 @@ export const STATUTS_INCIDENT = {
   traite: { libelle: 'Traité', ton: 'succes' }
 };
 
+export const STATUTS_DEMANDE = {
+  ouverte:      { libelle: 'Envoyée aux points relais', ton: 'alerte' },
+  en_recherche: { libelle: 'Recherche en cours', ton: 'info' },
+  disponible:   { libelle: 'Produit trouvé !', ton: 'succes' },
+  annulee:      { libelle: 'Annulée', ton: 'neutre' }
+};
+
 export const TYPES_INCIDENT = {
   retard: 'Retard',
   perte: 'Perte',
