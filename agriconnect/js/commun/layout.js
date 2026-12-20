@@ -271,6 +271,31 @@ export function afficherLayout(profil, compteurs = {}) {
   initialiserPWA();
   activerBoutonsMdp();
   activerLightbox();
+  activerBoutonRetourHaut();
+}
+
+function activerBoutonRetourHaut() {
+  if (document.getElementById('btn-retour-haut')) return;
+  const btn = document.createElement('button');
+  btn.id = 'btn-retour-haut';
+  btn.type = 'button';
+  btn.className = 'btn-haut';
+  btn.setAttribute('aria-label', 'Remonter en haut de la page');
+  btn.title = 'Retour en haut';
+  btn.innerHTML = icone('haut');
+  document.body.appendChild(btn);
+
+  const maj = () => {
+    const y = window.scrollY || document.documentElement.scrollTop || 0;
+    btn.classList.toggle('visible', y > 120);
+  };
+  window.addEventListener('scroll', maj, { passive: true });
+  maj();
+
+  btn.addEventListener('click', () => {
+    const reduit = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: reduit ? 'auto' : 'smooth' });
+  });
 }
 
 let pwaInit = false;

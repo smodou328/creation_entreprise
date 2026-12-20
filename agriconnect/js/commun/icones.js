@@ -27,6 +27,7 @@ const TRACES = {
   recherche: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
   gauche: '<path d="m15 18-6-6 6-6"/>',
   droite: '<path d="m9 18 6-6-6-6"/>',
+  haut: '<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   coche: '<path d="m5 12 5 5 9-10"/>',
   croix: '<path d="M6 6l12 12M18 6 6 18"/>',
