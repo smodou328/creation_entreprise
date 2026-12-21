@@ -5,10 +5,12 @@
 
 import { supabase } from '../commun/config.js';
 import { exigerRole, getProfil, deconnecter } from '../commun/auth.js';
-import { afficherLayout, libelleRole } from '../commun/layout.js';
+import { afficherLayout, libelleRole, avatarHtml } from '../commun/layout.js';
 import { esc, formatDate, formatTelephone } from '../commun/format.js';
-import { afficherMessage, afficherErreur, demanderTexte, pendant, etoiles } from '../commun/ui.js';
+import { icone } from '../commun/icones.js';
+import { afficherMessage, afficherErreur, confirmer, demanderTexte, pendant, etoiles } from '../commun/ui.js';
 import { TYPES_CLIENT } from '../commun/statuts.js';
+import { envoyerAvatar } from '../relais/photos.js';
 
 let profil = await exigerRole();
 afficherLayout(profil);
@@ -53,7 +55,30 @@ function dessiner() {
       <dt>Qualification</dt><dd>${fiche.qualifie ? 'Producteur qualifié' : 'En attente'}</dd>`;
   }
 
+  const nomComplet = `${profil.prenom || ''} ${profil.nom || ''}`.trim() || 'Mon compte';
+
   zone.innerHTML = `
+    <section class="carte profil-banniere section" aria-label="Photo de profil">
+      <div class="profil-avatar-wrap">
+        <button type="button" class="profil-avatar-declencheur" id="btn-avatar-cercle" aria-label="Changer ma photo de profil" title="Changer ma photo de profil">
+          ${avatarHtml(profil, 'avatar-profil-grand')}
+          <span class="profil-avatar-badge" aria-hidden="true">${icone('photo')}</span>
+        </button>
+      </div>
+      <div class="profil-banniere__infos">
+        <div class="profil-banniere__ligne">
+          <h2>${esc(nomComplet)}</h2>
+          <span class="badge badge--succes">${esc(libelleRole(profil))}</span>
+        </div>
+        <p class="petit texte-doux" style="margin:2px 0 0">${esc(profil.email)}</p>
+        <p class="petit texte-doux" style="margin:6px 0 0">Visible sur votre espace, votre menu et votre en-tête (JPG/PNG, recadrée automatiquement en carré).</p>
+        <div class="profil-banniere__actions">
+          <input type="file" id="input-photo-profil" accept="image/*" class="sr-only">
+          <button type="button" class="btn btn--petit" id="btn-changer-photo">${icone('photo')}${profil.photo_profil ? 'Changer ma photo' : 'Ajouter une photo'}</button>
+          ${profil.photo_profil ? `<button type="button" class="btn btn--texte btn--petit" id="btn-supprimer-photo">Retirer la photo</button>` : ''}
+        </div>
+      </div>
+    </section>
     <div class="grille-2 grille-2--large">
       <div>
         <div class="carte section">
@@ -130,6 +155,62 @@ function dessiner() {
     </div>`;
 
   document.getElementById('deconnexion').addEventListener('click', deconnecter);
+
+  const inputPhoto = document.getElementById('input-photo-profil');
+  const btnPhoto = document.getElementById('btn-changer-photo');
+  const ouvrirSelecteur = () => inputPhoto?.click();
+  btnPhoto?.addEventListener('click', ouvrirSelecteur);
+  document.getElementById('btn-avatar-cercle')?.addEventListener('click', ouvrirSelecteur);
+
+  inputPhoto?.addEventListener('change', async () => {
+    const fichier = inputPhoto.files?.[0];
+    inputPhoto.value = '';
+    if (!fichier) return;
+    const ancienChemin = profil.photo_profil;
+    await pendant(btnPhoto, async () => {
+      try {
+        const chemin = await envoyerAvatar(fichier, profil.id);
+        const { error } = await supabase.rpc('definir_photo_profil', { p_chemin: chemin });
+        if (error) {
+          if (/definir_photo_profil|PGRST202|42883/i.test(`${error.code || ''} ${error.message || ''}`)) {
+            throw new Error('Exécutez le script SQL 16_photo_profil.sql dans Supabase pour activer les photos de profil.');
+          }
+          throw error;
+        }
+        if (ancienChemin && ancienChemin.startsWith(`${profil.id}/`)) {
+          supabase.storage.from('avatars').remove([ancienChemin]).catch(() => {});
+        }
+        profil = await getProfil(true);
+        afficherLayout(profil);
+        afficherMessage('Photo de profil mise à jour !', 'succes');
+        dessiner();
+      } catch (err) {
+        if (/Bucket not found|not found/i.test(err?.message || '')) {
+          afficherMessage('Exécutez le script SQL 16_photo_profil.sql dans Supabase pour créer le dossier avatars.', 'erreur', 7000);
+        } else {
+          afficherErreur(err);
+        }
+      }
+    }, 'Envoi de la photo…');
+  });
+
+  document.getElementById('btn-supprimer-photo')?.addEventListener('click', async (e) => {
+    if (!await confirmer('Votre photo de profil sera remplacée par vos initiales.', {
+      titre: 'Retirer la photo de profil ?', oui: 'Retirer', danger: true
+    })) return;
+    const ancienChemin = profil.photo_profil;
+    await pendant(e.currentTarget, async () => {
+      const { error } = await supabase.rpc('definir_photo_profil', { p_chemin: null });
+      if (error) return afficherErreur(error);
+      if (ancienChemin && ancienChemin.startsWith(`${profil.id}/`)) {
+        supabase.storage.from('avatars').remove([ancienChemin]).catch(() => {});
+      }
+      profil = await getProfil(true);
+      afficherLayout(profil);
+      afficherMessage('Photo de profil retirée.', 'succes');
+      dessiner();
+    }, 'Suppression…');
+  });
   document.getElementById('form-profil').addEventListener('submit', async (e) => {
     e.preventDefault();
     const tel = document.getElementById('telephone').value.replace(/\D/g, '').replace(/^221/, '');

@@ -5,7 +5,7 @@
 // =====================================================================
 
 import { lien, RACINE } from './chemins.js';
-import { CONFIG_OK } from './config.js';
+import { CONFIG_OK, SUPABASE_URL } from './config.js';
 import { deconnecter, accueilDuRole } from './auth.js';
 import { esc } from './format.js';
 import { icone } from './icones.js';
@@ -47,7 +47,8 @@ const NAVIGATION = {
     [lien('/admin/partenaires.html'), 'Partenaires', 'partenaires'],
     [lien('/admin/commandes.html'), 'Commandes', 'commandes'],
     [lien('/admin/incidents.html'), 'Incidents', 'alerte', 'incidents'],
-    [lien('/admin/parametres.html'), 'Paramètres', 'reglages']
+    [lien('/admin/parametres.html'), 'Paramètres', 'reglages'],
+    [lien('/profil.html'), 'Profil', 'profil']
   ]
 };
 
@@ -77,6 +78,20 @@ export function libelleRole(profil) {
 function initialesProfil(profil) {
   const txt = `${profil?.prenom || ''} ${profil?.nom || ''}`.trim() || profil?.email || 'A';
   return txt.split(/\s+/).map((m) => m[0]).slice(0, 2).join('').toUpperCase();
+}
+
+export function urlAvatar(chemin) {
+  if (!chemin) return '';
+  if (chemin.startsWith('http') || chemin.startsWith('blob:') || chemin.startsWith('data:')) return chemin;
+  if (chemin.startsWith('/')) return lien(chemin);
+  return `${SUPABASE_URL}/storage/v1/object/public/avatars/${chemin}`;
+}
+
+export function avatarHtml(profil, classe = '') {
+  const init = initialesProfil(profil);
+  const src = urlAvatar(profil?.photo_profil);
+  const cls = `avatar-initiales${src ? ' avatar-initiales--photo' : ''}${classe ? ` ${classe}` : ''}`;
+  return `<span class="${cls}" aria-hidden="true"><span>${esc(init)}</span>${src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}</span>`;
 }
 
 let dernierProfil = null;
@@ -127,7 +142,7 @@ export function afficherLayout(profil, compteurs = {}) {
       ${boutonLangue}
       ${profil
         ? `${clocheHtml}
-           <a class="puce-compte" href="${RACINE}profil.html" title="Mon profil"><span class="avatar-initiales" aria-hidden="true">${esc(initialesProfil(profil))}</span><span class="puce-compte__nom">${esc(profil.prenom || 'Mon compte')} · ${esc(libelleRole(profil))}</span></a>
+           <a class="puce-compte" href="${RACINE}profil.html" title="Mon profil">${avatarHtml(profil)}<span class="puce-compte__nom">${esc(profil.prenom || 'Mon compte')} · ${esc(libelleRole(profil))}</span></a>
            <button class="btn-deconnexion-mobile" type="button" data-deconnexion aria-label="${esc(t('deconnexion', 'Se déconnecter'))}" title="${esc(t('deconnexion', 'Se déconnecter'))}">${icone('deconnexion')}</button>`
         : `<a class="btn btn--petit btn-entete" href="${RACINE}connexion.html">${esc(t('connexion', 'Connexion'))}</a>
            <a class="btn btn--secondaire btn--petit btn-entete btn-inscrire-web" href="${RACINE}inscription.html">${esc(t('inscrire', 'S’inscrire'))}</a>
@@ -149,12 +164,18 @@ export function afficherLayout(profil, compteurs = {}) {
   const lienInscrireMenu = profil ? '' : `<a href="${RACINE}inscription.html" ${ici === '/inscription' ? 'aria-current="page"' : ''}>${icone('profil')}<span>${esc(t('inscrire', 'S’inscrire'))}</span></a>`;
   nav.innerHTML = `
     <div class="nav-entete">
-      <span>${esc(profil ? (TITRES_ESPACE[role] || 'Navigation') : 'Menu')}</span>
+      <a class="nav-marque" href="${profil ? accueilDuRole(profil.role) : `${RACINE}index.html`}" aria-label="AgriConnect">
+        <span class="nav-marque__badge"><img src="${RACINE}img/logo-picto.svg" alt="" width="30" height="30"></span>
+        <span class="nav-marque__texte">
+          <span class="nav-marque__nom"><span class="logo__agri">Agri</span><span class="logo__connect">Connect</span></span>
+          <span class="nav-marque__role">${esc(profil ? (TITRES_ESPACE[role] || 'Mon espace') : 'Menu')}</span>
+        </span>
+      </a>
       <button class="nav-fermer" type="button" id="nav-fermer" aria-label="Fermer le menu">${icone('croix')}</button>
     </div>
     <div class="nav-liens">${liens}${lienInscrireMenu}</div>
     ${profil ? `<div class="nav-pied">
-      <a class="nav-compte" href="${RACINE}profil.html" ${ici === '/profil' ? 'aria-current="page"' : ''}><span class="avatar-initiales" aria-hidden="true">${esc(initialesProfil(profil))}</span><div><strong>${esc(profil.prenom || 'Mon compte')}</strong><small>${esc(libelleRole(profil))}</small></div></a>
+      <a class="nav-compte" href="${RACINE}profil.html" ${ici === '/profil' ? 'aria-current="page"' : ''}>${avatarHtml(profil)}<div><strong>${esc(profil.prenom || 'Mon compte')}</strong><small>${esc(libelleRole(profil))}</small></div></a>
       <button class="nav-deconnexion" type="button" data-deconnexion>${icone('deconnexion')}<span>${esc(t('deconnexion', 'Se déconnecter'))}</span></button>
     </div>` : ''}`;
   if (!nav.parentElement) entete.insertAdjacentElement('afterend', nav);

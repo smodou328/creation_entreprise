@@ -7,6 +7,7 @@
 
 insert into storage.buckets (id, name, public) values
   ('verifications', 'verifications', true),   -- photos du catalogue : publiques
+  ('avatars',       'avatars',       true),   -- photos de profil : publiques
   ('enlevements',   'enlevements',   false),
   ('livraisons',    'livraisons',    false),
   ('incidents',     'incidents',     false)
@@ -72,3 +73,24 @@ create policy photos_privees_lecture on storage.objects
 drop policy if exists photos_verif_lecture on storage.objects;
 create policy photos_verif_lecture on storage.objects
   for select using (bucket_id = 'verifications');
+
+-- Photos de profil (avatars) : chaque utilisateur connecté gère son dossier <uid>/
+drop policy if exists avatars_lecture on storage.objects;
+create policy avatars_lecture on storage.objects
+  for select using (bucket_id = 'avatars');
+
+drop policy if exists avatars_envoi on storage.objects;
+create policy avatars_envoi on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists avatars_modif on storage.objects;
+create policy avatars_modif on storage.objects
+  for update to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text)
+  with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists avatars_suppression on storage.objects;
+create policy avatars_suppression on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);

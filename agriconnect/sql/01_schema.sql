@@ -40,6 +40,7 @@ create table public.profils (
   nb_incidents       integer not null default 0,
   contrat_version    text,
   contrat_accepte_le timestamptz,
+  photo_profil       text,
   created_at         timestamptz not null default now()
 );
 

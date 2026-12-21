@@ -6,7 +6,7 @@
 
 import { supabase } from '../commun/config.js';
 import { exigerRole } from '../commun/auth.js';
-import { afficherLayout, majCompteur } from '../commun/layout.js';
+import { afficherLayout, majCompteur, avatarHtml } from '../commun/layout.js';
 import { esc, formatFCFA, formatQuantite, formatDate, formatDateHeure, tempsRestant } from '../commun/format.js';
 import { icone } from '../commun/icones.js';
 import { etatVide, afficherErreur, afficherMessage, confirmer, demanderTexte, ouvrirFenetre, activerOnglets, pendant } from '../commun/ui.js';
@@ -56,7 +56,7 @@ async function charger() {
 
   const entete = document.getElementById('entete-producteur');
   const pastille = document.getElementById('pastille-live');
-  entete.innerHTML = `${icone('feuille')}<div><h1>${esc(`${fiche.prenom} ${fiche.nom}`.trim())}</h1>
+  entete.innerHTML = `${profil.photo_profil ? avatarHtml(profil, 'avatar-entete') : icone('feuille')}<div><h1>${esc(`${fiche.prenom} ${fiche.nom}`.trim())}</h1>
     <p>${esc(fiche.village)} · point relais : ${esc(d.point?.nom || '—')}</p></div>`;
   if (pastille) entete.appendChild(pastille);
   document.getElementById('bandeau-qualification').innerHTML = fiche.qualifie ? '' :

@@ -8,7 +8,7 @@
 import { RACINE } from '../commun/chemins.js';
 import { supabase } from '../commun/config.js';
 import { exigerRole } from '../commun/auth.js';
-import { afficherLayout, majCompteur } from '../commun/layout.js';
+import { afficherLayout, majCompteur, avatarHtml } from '../commun/layout.js';
 import { esc, formatFCFA, formatQuantite, formatPoids, formatDate, formatDateHeure, formatTelephone, tempsRestant } from '../commun/format.js';
 import { icone } from '../commun/icones.js';
 import { etatVide, afficherErreur, afficherMessage, confirmer, demanderTexte, ouvrirFenetre, activerOnglets, pendant } from '../commun/ui.js';
@@ -22,7 +22,7 @@ afficherLayout(profil);
 const zone = document.getElementById('zone-onglet');
 const { data: point } = await supabase.from('points').select('*').eq('responsable_id', profil.id).eq('type', 'relais').maybeSingle();
 
-document.getElementById('entete-point').innerHTML = `${icone('magasin')}<div><h1>${esc(point?.nom || 'Point relais')}</h1>
+document.getElementById('entete-point').innerHTML = `${profil.photo_profil ? avatarHtml(profil, 'avatar-entete') : icone('magasin')}<div><h1>${esc(point?.nom || 'Point relais')}</h1>
   <p>${esc(point?.commune || '')}${point?.region ? `, ${esc(point.region)}` : ''}${point?.horaires ? ` · ${esc(point.horaires)}` : ''}</p></div>`;
 
 if (!point) {

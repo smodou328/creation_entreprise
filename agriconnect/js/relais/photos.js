@@ -73,6 +73,45 @@ export async function envoyerPhotos(fichiers, bucket, dossier) {
   return chemins;
 }
 
+// Recadre au centre en carré 400×400 px (≤ 120 Ko) et envoie dans le bucket « avatars »
+export async function compresserAvatar(fichier) {
+  if (!fichier || !fichier.type.startsWith('image/')) throw new Error('Choisissez une image (JPG, PNG ou WebP).');
+  if (fichier.size > POIDS_MAX_AVANT) throw new Error('Photo trop lourde : 5 Mo au maximum.');
+
+  const img = await chargerImage(fichier);
+  const cote = Math.min(img.naturalWidth, img.naturalHeight);
+  const sx = Math.floor((img.naturalWidth - cote) / 2);
+  const sy = Math.floor((img.naturalHeight - cote) / 2);
+  const taille = Math.min(400, cote);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = taille;
+  canvas.height = taille;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, taille, taille);
+  ctx.drawImage(img, sx, sy, cote, cote, 0, 0, taille, taille);
+
+  let blob = null;
+  for (const qualite of [0.85, 0.72, 0.58, 0.45]) {
+    blob = await versBlob(canvas, qualite);
+    if (blob && blob.size <= 120 * 1024) return blob;
+  }
+  return blob;
+}
+
+export async function envoyerAvatar(fichier, userId) {
+  const blob = await compresserAvatar(fichier);
+  const chemin = `${userId}/avatar-${Date.now()}.jpg`;
+  const { error } = await supabase.storage.from('avatars').upload(chemin, blob, {
+    contentType: 'image/jpeg',
+    cacheControl: '3600',
+    upsert: false
+  });
+  if (error) throw error;
+  return chemin;
+}
+
 const IMAGES_REELLES = /^\/img\/produits\/(oignon|pomme_de_terre|tomate|concombre|carotte|chou|poivron|salade|mil|mais|riz_local|niebe|arachide|livraison|controle)\.svg$/;
 
 function normaliserCheminDemo(chemin) {
